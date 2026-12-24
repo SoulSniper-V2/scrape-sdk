@@ -1,66 +1,36 @@
 # scrape-sdk-mcp
 
-MCP server for [scrape-sdk](https://www.npmjs.com/package/scrape-sdk). Returns the **full page as markdown** (not a summary), with failover across Firecrawl, TinyFish, Jina, Tavily, Spider, Browserbase Fetch, and local Cheerio.
-
-Host WebFetch in Cursor / Claude Code / Codex often summarizes. `scrape_url` does not.
-
-## Install
+Read, search, map, crawl and extract web pages as tools in your coding agent. Pages come back as markdown, not as a summary. When one provider fails, the next takes over.
 
 ```bash
-npx -y scrape-sdk-mcp
+claude mcp add scrape-sdk -- npx -y scrape-sdk-mcp
+codex mcp add scrape-sdk -- npx -y scrape-sdk-mcp
 ```
 
-This package depends on `scrape-sdk`. You do not install that separately when using `npx`.
-
-## Cursor / Claude Desktop / Claude Code
+Anywhere else:
 
 ```json
 {
   "mcpServers": {
     "scrape-sdk": {
       "command": "npx",
-      "args": ["-y", "scrape-sdk-mcp"],
-      "env": {
-        "FIRECRAWL_API_KEY": "fc-...",
-        "FIRECRAWL_KEYLESS": "1",
-        "TINYFISH_API_KEY": "sk-tinyfish-...",
-        "TINYFISH_AGENT": "1",
-        "TAVILY_API_KEY": "tvly-...",
-        "JINA_API_KEY": "jina_..."
-      }
+      "args": ["-y", "scrape-sdk-mcp"]
     }
   }
 }
 ```
 
-No keys required for a basic scrape (Jina + local). Firecrawl Keyless is enabled with `FIRECRAWL_KEYLESS=1`. TinyFish Fetch/Search require `TINYFISH_API_KEY`; `TINYFISH_AGENT=1` additionally enables its metered goal-based Agent.
+It works with no keys. To add a provider, put its key in an `env` block: `FIRECRAWL_API_KEY`, `TINYFISH_API_KEY`, `TAVILY_API_KEY`, `CONTEXT_DEV_API_KEY`, `EXA_API_KEY`, `PARALLEL_API_KEY`, `SPIDER_API_KEY`, `BROWSERBASE_API_KEY` or `JINA_API_KEY`.
 
-## Tools
-
-| Tool | When |
+| Tool | Listed when |
 | :--- | :--- |
-| `scrape_url` | Always. Full page markdown, default 20_000 chars. |
-| `search_web` | If TinyFish, Tavily, Firecrawl, or another search provider is configured. |
-| `map_site` | If a configured provider supports map (Firecrawl). |
-| `crawl_site` | If a configured provider supports crawl. |
-| `extract_json` | If a configured provider supports extract. |
-| `run_web_agent` | If `TINYFISH_AGENT=1` enables the metered Agent surface. |
-
-## App code
-
-For TypeScript in your product, install the library instead of this server:
-
-```bash
-npm install scrape-sdk
-```
-
-```ts
-import { scrape } from "scrape-sdk";
-const page = await scrape("https://stripe.com");
-```
+| `scrape_url` | Always. Returns up to 20,000 characters unless you raise `maxChars` |
+| `search_web` | Always, unless keyless providers are turned off |
+| `map_site` | Firecrawl is configured |
+| `crawl_site` | Firecrawl, Spider or a context.dev key is configured |
+| `extract_json` | Firecrawl, Exa, Browserbase or a context.dev key is configured |
+| `run_web_agent` | A TinyFish key and `TINYFISH_AGENT=1`. Metered |
 
 Docs: [scrape-sdk.com/docs/guides/model-context-protocol](https://www.scrape-sdk.com/docs/guides/model-context-protocol)
 
-## License
-
-MIT © [Arush Wadhawan](https://x.com/be_arsh)
+MIT

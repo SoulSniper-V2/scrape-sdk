@@ -1,32 +1,37 @@
 #!/usr/bin/env node
-import { createScrapeClient } from "../index.js";
+import { createRequire } from "node:module";
 import { fromEnv } from "../from-env.js";
 import { ScrapeClient } from "../client.js";
 import { jina } from "../adapters/jina.js";
+import { context } from "../adapters/context.js";
 import { local } from "../adapters/local.js";
-import { firecrawl } from "../adapters/firecrawl.js";
-import { tavily } from "../adapters/tavily.js";
-import { spider } from "../adapters/spider.js";
-import { browserbase } from "../adapters/browserbase.js";
-import { tinyfish } from "../adapters/tinyfish.js";
 import { viaLine } from "../via.js";
+import { agentInstructions } from "./instructions.js";
+import { PROVIDERS, createNamed, providerTable } from "./providers.js";
+
+const { version } = createRequire(import.meta.url)("../../package.json") as { version: string };
+const COMMANDS = ["scrape", "search", "crawl", "map", "agent"];
 
 function help(): void {
   console.log(`
-scrape-sdk — scrape a URL to markdown (real page, not a summary)
+scrape-sdk ${version}: read a web page as markdown (the real page, not a summary)
 
 Usage:
   npx scrape-sdk <url>
-  npx scrape-sdk scrape <url> [--format markdown|html|text] [--json] [--provider jina|local|firecrawl|tinyfish|tavily|spider|browserbase]
-  npx scrape-sdk search <query> [--json]
-  npx scrape-sdk crawl <url> [--limit 10] [--json]
+  npx scrape-sdk scrape <url> [--format markdown|html|text] [--json] [--provider <name>]
+  npx scrape-sdk search <query> [--limit 8] [--json]
   npx scrape-sdk map <url> [--limit 100] [--json]
+  npx scrape-sdk crawl <url> [--limit 10] [--json]
   npx scrape-sdk agent <url> <goal...> [--provider tinyfish] [--json]
-  npx scrape-sdk mcp
+  npx scrape-sdk providers [--json]     what is configured, and what a key would add
+  npx scrape-sdk instructions           how to use this, written for a coding agent
 
-Works with no keys (Jina + local). Optional:
-  FIRECRAWL_API_KEY (or FIRECRAWL_KEYLESS=1), TINYFISH_API_KEY, TAVILY_API_KEY,
-  JINA_API_KEY, SPIDER_API_KEY, BROWSERBASE_API_KEY
+Providers: ${Object.keys(PROVIDERS).join(", ")}
+
+Scrape and search work with no keys. Keyed providers are tried first:
+${Object.values(PROVIDERS).flatMap((p) => p.env.slice(0, 1)).map((name) => `  ${name}`).join("\n")}
+
+MCP server: npx -y scrape-sdk-mcp
 `);
 }
 
@@ -37,12 +42,35 @@ async function main(): Promise<void> {
     process.exit(0);
   }
 
+  if (args[0] === "--version" || args[0] === "-v") {
+    console.log(version);
+    return;
+  }
+
+  if (args[0] === "instructions") {
+    const client = fromEnv({ cache: false });
+    print(agentInstructions({ version, providers: client.listProviders(), searchable: client.supports("search") }));
+    return;
+  }
+
+  if (args[0] === "providers") {
+    const rows = providerTable(fromEnv({ cache: false }).listProviders());
+    if (args.includes("--json")) print(rows);
+    else {
+      for (const row of rows) {
+        const order = row.order === null ? " -" : String(row.order).padStart(2);
+        console.log(`${order}  ${row.provider.padEnd(12)} ${(row.env ?? "").padEnd(22)} ${row.key.padEnd(18)} ${row.capabilities.join(", ")}`);
+      }
+    }
+    return;
+  }
+
   if (args[0] === "mcp") {
     console.error("Start the MCP server with: npx scrape-sdk-mcp");
     process.exit(1);
   }
 
-  const command = ["scrape", "search", "crawl", "map", "agent"].includes(args[0]) ? args[0] : "scrape";
+  const command = COMMANDS.includes(args[0]) ? args[0] : "scrape";
   const rest = command === args[0] ? args.slice(1) : args;
   const jsonOut = rest.includes("--json");
   const client = buildClient(rest);
@@ -51,7 +79,7 @@ async function main(): Promise<void> {
     if (command === "search") {
       const query = searchQuery(rest);
       if (!query) throw new Error("Provide a search query");
-      const result = await client.search(query);
+      const result = await client.search(query, { limit: numberFlag(rest, "--limit", 8) });
       if (!jsonOut) console.error(viaLine(result));
       print(jsonOut ? result : result.results.map((r) => `- ${r.title}\n  ${r.url}\n  ${r.snippet}`).join("\n\n") || "No results");
       return;
@@ -72,8 +100,7 @@ async function main(): Promise<void> {
     if (!url) throw new Error("Provide a valid http(s) URL");
 
     if (command === "map") {
-      const limitIdx = rest.indexOf("--limit");
-      const limit = limitIdx !== -1 ? Number(rest[limitIdx + 1]) : 100;
+      const limit = numberFlag(rest, "--limit", 100);
       const result = await client.map(url, { limit });
       if (!jsonOut) console.error(viaLine(result));
       print(jsonOut ? result : result.links.join("\n") || "No links");
@@ -81,8 +108,7 @@ async function main(): Promise<void> {
     }
 
     if (command === "crawl") {
-      const limitIdx = rest.indexOf("--limit");
-      const limit = limitIdx !== -1 ? Number(rest[limitIdx + 1]) : 10;
+      const limit = numberFlag(rest, "--limit", 10);
       const result = await client.crawl(url, { limit });
       if (!jsonOut) console.error(viaLine(result));
       print(jsonOut ? result : result.pages.map((p) => `# ${p.title}\n${p.url}\n\n${p.markdown}`).join("\n\n---\n\n"));
@@ -109,39 +135,19 @@ function buildClient(args: string[]): ScrapeClient {
   const named = providerIdx !== -1 ? args[providerIdx + 1] : undefined;
   if (!named) return fromEnv({ cache: false });
 
-  if (named === "local") return createScrapeClient({ provider: local() });
-  if (named === "jina") return createScrapeClient({ provider: jina({ apiKey: process.env.JINA_API_KEY }), fallback: local() });
-  if (named === "firecrawl") {
-    const key = process.env.FIRECRAWL_API_KEY || process.env.FIRECRAWL_KEY;
-    return createScrapeClient({
-      provider: firecrawl(key ? { apiKey: key } : {}),
-      fallback: [jina(), local()],
-    });
-  }
-  if (named === "tinyfish") {
-    const key = process.env.TINYFISH_API_KEY;
-    if (!key) throw new Error("TINYFISH_API_KEY is required for --provider tinyfish");
-    return createScrapeClient({
-      provider: tinyfish({ apiKey: key, enableAgent: process.env.TINYFISH_AGENT === "1" }),
-      fallback: [jina(), local()],
-    });
-  }
-  if (named === "tavily") {
-    const key = process.env.TAVILY_API_KEY;
-    if (!key) throw new Error("TAVILY_API_KEY is required for --provider tavily");
-    return createScrapeClient({ provider: tavily({ apiKey: key }), fallback: [jina(), local()] });
-  }
-  if (named === "spider") {
-    const key = process.env.SPIDER_API_KEY || process.env.SPIDER_KEY;
-    if (!key) throw new Error("SPIDER_API_KEY is required for --provider spider");
-    return createScrapeClient({ provider: spider({ apiKey: key }), fallback: [jina(), local()] });
-  }
-  if (named === "browserbase") {
-    const key = process.env.BROWSERBASE_API_KEY;
-    if (!key) throw new Error("BROWSERBASE_API_KEY is required for --provider browserbase");
-    return createScrapeClient({ provider: browserbase({ apiKey: key }), fallback: [jina(), local()] });
-  }
-  throw new Error(`Unknown provider: ${named}`);
+  const provider = createNamed(named);
+  const fallback = [jina({ apiKey: process.env.JINA_API_KEY }), context(), local()].filter(
+    (candidate) => candidate.name !== named
+  );
+  return new ScrapeClient({ provider, fallback: named === "local" ? [] : fallback });
+}
+
+function numberFlag(args: string[], flag: string, fallback: number): number {
+  const index = args.indexOf(flag);
+  if (index === -1) return fallback;
+  const value = Number(args[index + 1]);
+  if (!Number.isInteger(value) || value < 1) throw new Error(`${flag} must be a whole number of 1 or more`);
+  return value;
 }
 
 function searchQuery(args: string[]): string {

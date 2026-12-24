@@ -1,13 +1,4 @@
 {
   "title": "Providers",
-  "pages": [
-    "index",
-    "firecrawl",
-    "tinyfish",
-    "jina",
-    "tavily",
-    "spider",
-    "browserbase",
-    "local"
-  ]
+  "pages": ["index", "firecrawl", "tinyfish", "tavily", "context", "exa", "parallel", "spider", "browserbase", "jina", "local"]
 }

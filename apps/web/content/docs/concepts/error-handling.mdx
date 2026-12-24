@@ -1,17 +1,29 @@
 ---
 title: Errors
-description: Typed errors the client throws.
+description: Every error class, and when you will see it.
 ---
 
-| Class | When |
+| Class | Means |
 | :--- | :--- |
-| `InvalidUrlError` | Not `http:` / `https:` |
-| `RateLimitError` | 429 / plan limits |
-| `AuthError` | 401 / 403 |
-| `TimeoutError` | Abort after `timeoutMs` |
-| `CapabilityError` | No provider supports the operation |
-| `AllProvidersFailedError` | Every candidate failed; `.errors` has the chain |
+| `InvalidUrlError` | The URL is not `http:` or `https:` |
+| `RateLimitError` | 429, or a plan limit |
+| `AuthError` | 401 or 403 |
+| `TimeoutError` | `timeoutMs` ran out |
+| `UnsupportedOptionError` | This provider cannot honour an option you passed |
+| `ProviderResponseError` | The provider answered, but not with a page |
+| `CapabilityError` | No provider in the chain can do this operation |
+| `AllProvidersFailedError` | Every provider failed. `errors` has the reasons |
+
+All but the last extend `ScrapeError`, which carries `provider`, `statusCode` and `isRetryable`.
 
 ```ts
 import { AllProvidersFailedError, CapabilityError } from "scrape-sdk";
+
+try {
+  await client.map(url);
+} catch (error) {
+  if (error instanceof CapabilityError) console.log("map needs FIRECRAWL_API_KEY");
+  else if (error instanceof AllProvidersFailedError) console.log(error.errors);
+  else throw error;
+}
 ```

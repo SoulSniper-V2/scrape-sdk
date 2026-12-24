@@ -1,25 +1,25 @@
-import { DocsLayout } from 'fumadocs-ui/layouts/docs';
-import { source } from '@/lib/source';
-import { ScrapeLogo } from '@/components/scrape-logo';
-import Link from 'next/link';
+import { DocsLayout } from "fumadocs-ui/layouts/docs";
+import { source } from "@/lib/source";
+import { cableVars } from "@/lib/cable";
+import { ScrapeLogo } from "@/components/scrape-logo";
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="scrape-docs-shell">
+    <div className="docs" style={cableVars}>
+      <div className="docs-cable" aria-hidden="true" />
       <DocsLayout
         tree={source.getPageTree()}
         nav={{
           title: (
-            <span className="flex items-center gap-2.5 font-semibold text-sm text-[#f4f3ef]">
-              <ScrapeLogo className="w-6 h-6" />
-              <span>Scrape SDK</span>
+            <span className="docs-brand">
+              <ScrapeLogo className="docs-logo" />
+              scrape-sdk
             </span>
           ),
-          url: '/',
+          url: "/",
         }}
-        sidebar={{
-          defaultOpenLevel: 2,
-        }}
+        githubUrl="https://github.com/SoulSniper-V2/scrape-sdk"
+        sidebar={{ defaultOpenLevel: 1 }}
       >
         {children}
       </DocsLayout>

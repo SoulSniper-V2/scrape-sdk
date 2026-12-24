@@ -37,16 +37,6 @@ function jsonText(value: unknown) {
   };
 }
 
-function hasSearchProvider(): boolean {
-  return Boolean(
-    process.env.TAVILY_API_KEY ||
-      process.env.FIRECRAWL_API_KEY ||
-      process.env.FIRECRAWL_KEY ||
-      process.env.FIRECRAWL_KEYLESS === "1" ||
-      process.env.TINYFISH_API_KEY
-  );
-}
-
 async function main(): Promise<void> {
   const client = fromEnv({
     cache: { ttlMs: 60_000 },
@@ -64,7 +54,7 @@ async function main(): Promise<void> {
 
   registerTool(
     "scrape_url",
-    "Return the full page as markdown — the actual body, not a summary. Host WebFetch (Cursor, Claude Code, Codex) often summarizes; use scrape_url when you need the real page, vendor failover (Firecrawl → Jina → local), or a higher maxChars cap. Default 20000 chars; truncated=true means raise maxChars.",
+    "Return the full page as markdown — the actual body, not a summary. Host WebFetch (Cursor, Claude Code, Codex) often summarizes; use scrape_url when you need the real page, provider failover, or a higher maxChars cap. Default 20000 chars; truncated=true means raise maxChars.",
     {
       url: z.string().url().describe("Absolute http(s) URL"),
       maxChars: z.number().int().min(500).max(100_000).optional(),
@@ -90,10 +80,10 @@ async function main(): Promise<void> {
     }
   );
 
-  if (hasSearchProvider() && client.supports("search")) {
+  if (client.supports("search")) {
     registerTool(
       "search_web",
-      "Search via configured providers (TinyFish, Tavily, Jina, or Firecrawl). Prefer the host WebSearch (Cursor, Claude Code, Codex) for ordinary lookups. Use this when you need a provider-backed search result set.",
+      "Search the live web and get back URLs with snippets. Works without an API key. Snippets are leads, not evidence: scrape_url the 1–3 best results before you rely on them.",
       {
         query: z.string().min(1),
         limit: z.number().int().min(1).max(20).optional(),
@@ -125,6 +115,7 @@ async function main(): Promise<void> {
           answer: result.answer,
           provider: result.provider,
           latencyMs: result.latencyMs,
+          failedOverFrom: result.failedOverFrom,
           results: result.results,
         });
       }

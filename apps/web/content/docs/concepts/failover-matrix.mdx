@@ -1,11 +1,18 @@
 ---
-title: Failover and retries
-description: What is retried, what fails over, what does not.
+title: Retry rules
+description: The exact status codes behind failover.
 ---
 
-- **Retryable:** HTTP 429/432/433, 408/504, 5xx, abort timeouts.
-- **Not retryable:** 401/403, 4xx (except the above), `CapabilityError`, bad URLs.
-- `retries` (default `1`) is extra attempts **per provider** on retryable errors only.
-- Then the next provider in the chain runs. `onFailover(error, from, to)` fires once per hop.
-- Successful results include `failedOverFrom: [{ provider, reason }]` so you can print `via jina in 340ms (firecrawl 429)`.
-- Timeouts use `AbortSignal`, so the in-flight `fetch` is cancelled.
+| Retried, then moves on | Moves on at once |
+| :--- | :--- |
+| 429, 432, 433 | 401, 403 |
+| 408, 504 | Every other 4xx |
+| Any other 5xx | `CapabilityError`, `UnsupportedOptionError` |
+| Timeouts and dropped connections | `ProviderResponseError` |
+
+- `retries` counts extra attempts **per provider**. The default is `1`.
+- The wait between attempts is 250 ms, then 500 ms, and so on.
+- `onFailover(error, from, to)` runs once per hop.
+- A timeout aborts the request in flight.
+
+The full story is in [How failover works](/docs/how-it-works).

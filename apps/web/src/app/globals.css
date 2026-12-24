@@ -2,98 +2,82 @@
 @import "fumadocs-ui/css/neutral.css";
 @import "fumadocs-ui/css/preset.css";
 
+@theme inline {
+  --font-sans: var(--font-sans), "Helvetica Neue", Arial, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, Menlo, monospace;
+}
+
 :root {
-  --home-bg: #090908;
-  --home-surface: #11110f;
-  --home-surface-strong: #171715;
-  --home-border: #2b2b27;
-  --home-muted: #a09f97;
-  --home-paper: #f1efe8;
-  --home-blue: #7ba2ff;
+  --color-fd-background: #fbfcfc;
+  --color-fd-foreground: #14171a;
+  --color-fd-muted: #edf1f4;
+  --color-fd-muted-foreground: #4d565e;
+  --color-fd-popover: #fbfcfc;
+  --color-fd-popover-foreground: #14171a;
+  --color-fd-card: #edf1f4;
+  --color-fd-card-foreground: #14171a;
+  --color-fd-border: #d3dbe1;
+  --color-fd-primary: #2256b0;
+  --color-fd-primary-foreground: #fff;
+  --color-fd-secondary: #edf1f4;
+  --color-fd-secondary-foreground: #14171a;
+  --color-fd-accent: #dfe5ea;
+  --color-fd-accent-foreground: #14171a;
+  --color-fd-ring: #2b62c4;
+}
+
+.dark {
+  --color-fd-background: #14171a;
+  --color-fd-foreground: #e9edf0;
+  --color-fd-muted: #1d2226;
+  --color-fd-muted-foreground: #a4afb8;
+  --color-fd-popover: #1d2226;
+  --color-fd-popover-foreground: #e9edf0;
+  --color-fd-card: #1d2226;
+  --color-fd-card-foreground: #e9edf0;
+  --color-fd-border: #323a41;
+  --color-fd-primary: #8ab2f7;
+  --color-fd-primary-foreground: #14171a;
+  --color-fd-secondary: #232a2f;
+  --color-fd-secondary-foreground: #e9edf0;
+  --color-fd-accent: #2b3339;
+  --color-fd-accent-foreground: #fff;
+  --color-fd-ring: #8ab2f7;
 }
 
 body {
-  background: #090908;
-  color: #f4f3ef;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  overflow-x: hidden;
+  background: var(--color-fd-background);
+  color: var(--color-fd-foreground);
+  font-family: var(--font-sans), "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
-.font-editorial {
-  font-family: "Iowan Old Style", Baskerville, "Times New Roman", Georgia, serif;
-}
-
-.hero-art {
-  position: absolute;
-  bottom: -6%;
-  left: 0;
-  z-index: 0;
-  width: 100%;
-  height: min(56vw, 620px);
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.hero-art img {
-  object-fit: cover;
-  object-position: 36% 48%;
-  transform: scale(1.18);
-}
-
-.hero-art::after {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background: linear-gradient(to bottom, #090908 0%, transparent 38%);
-  content: "";
-  pointer-events: none;
-}
-
-@keyframes marquee {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
-}
-
-.animate-marquee {
-  display: flex !important;
-  width: max-content;
-  animation: marquee 28s linear infinite;
-}
-
-.animate-marquee:hover {
-  animation-play-state: paused;
-}
-
-/* Fumadocs documentation shell tokens */
-.scrape-docs-shell {
-  --color-fd-background: #090908;
-  --color-fd-foreground: #f1efe8;
-  --color-fd-muted: #11110f;
-  --color-fd-muted-foreground: #92918a;
-  --color-fd-popover: #11110f;
-  --color-fd-popover-foreground: #f1efe8;
-  --color-fd-card: #11110f;
-  --color-fd-card-foreground: #f1efe8;
-  --color-fd-border: #2b2b27;
-  --color-fd-primary: #8aabff;
-  --color-fd-primary-foreground: #090908;
-  --color-fd-secondary: #171715;
-  --color-fd-secondary-foreground: #f1efe8;
-  --color-fd-accent: #20201d;
-  --color-fd-accent-foreground: #fff;
-  --color-fd-ring: #8aabff;
-  min-height: 100vh;
-  background: #090908;
-  color: #f1efe8;
-  color-scheme: dark;
-}
-
-.scrape-docs-shell article h1 {
-  color: #f4f3ef;
-  font-family: "Iowan Old Style", Baskerville, "Times New Roman", serif;
-  font-size: clamp(2.9rem, 5.4vw, 5.4rem);
-  font-weight: 400;
-  letter-spacing: -0.057em;
-  line-height: 0.94;
-  margin-bottom: 0.85rem;
-}
+/* Docs: the same cable, pulled thin along the top edge */
+.docs-cable { position: fixed; z-index: 60; inset: 0 0 auto; height: 10px; background: var(--ribbon-across); pointer-events: none; }
+.docs #nd-sidebar, .docs #nd-subnav { padding-top: 10px; }
+.docs #nd-sidebar { background: #edf1f4; }
+.dark .docs #nd-sidebar { background: #191d21; }
+.docs-brand { display: inline-flex; align-items: center; gap: 9px; font-size: 18px; font-weight: 500; letter-spacing: -0.02em; }
+.docs-logo { width: 24px; height: 24px; }
+.docs #nd-sidebar a, .docs #nd-sidebar button { font-size: 15.5px; }
+.docs #nd-sidebar p { font-size: 15px; font-weight: 500; color: var(--color-fd-foreground); }
+.docs #nd-sidebar a[data-active="true"] { background: var(--color-fd-foreground); color: var(--color-fd-background); border-radius: 3px; }
+.docs #nd-sidebar a[data-active="true"]::before { display: none; }
+.docs article { font-size: 17px; line-height: 1.6; }
+.docs article h1 { font-size: clamp(38px, 4.4vw, 56px); font-weight: 500; letter-spacing: -0.035em; line-height: 1; text-wrap: balance; }
+.docs article h1 + p { font-size: 20px; line-height: 1.4; margin-bottom: 0; }
+.docs .prose { font-size: 17px; }
+.docs .prose :is(h2, h3) { font-weight: 500; letter-spacing: -0.022em; }
+.docs .prose h2 { font-size: 28px; margin-top: 2.1em; }
+.docs .prose h3 { font-size: 21px; }
+.docs .prose :is(th, strong, b) { font-weight: 500; }
+.docs .prose table { font-size: 16px; }
+.docs .prose :not(pre) > code { font-size: 0.875em; border-radius: 3px; }
+.docs figure.shiki { border-radius: 3px; box-shadow: none; }
+.docs figure.shiki pre { font-size: 14.5px; line-height: 1.65; }
+.docs :is([data-card="true"], .prose a[data-card]) { border-radius: 3px; box-shadow: none; }
+.docs-actions { display: flex; flex-wrap: wrap; gap: 20px; font-size: 16px; padding-bottom: 8px; }
+.docs-actions > * { display: inline-flex; align-items: center; min-height: 32px; cursor: pointer; text-decoration: underline; text-decoration-color: var(--color-fd-border); text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.docs-actions > *:hover { text-decoration-color: currentColor; }
+.docs-wire { position: relative; height: 26px; margin: 10px 0 6px; }
+.docs-wire span { position: absolute; left: 26px; top: 2px; bottom: 2px; display: flex; align-items: center; padding: 0 10px; background: linear-gradient(#e6e8e8, #fff 30%, #f3f4f4 65%, #c3c8cb); color: #14171a; font: 13px/1 var(--font-mono), monospace; border-radius: 2px; box-shadow: 0 1px 2px rgb(20 23 26 / 0.35); }

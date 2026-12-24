@@ -1,36 +1,50 @@
 ---
-title: Model Context Protocol
-description: Full-page scrape when host WebFetch only summarizes. Also search, map, crawl, extract, and optional goal-based agents.
+title: MCP server
+description: Read, search, map, crawl and extract as tools in your coding agent.
 ---
 
-Cursor, Claude Code, and Codex already have **WebSearch** — keep using it. Their **WebFetch** often **summarizes** the page (Claude Code uses Haiku). This server returns the actual markdown body, plus site map, crawl, and JSON extract.
+## Add it
+
+Claude Code:
+
+```bash
+claude mcp add scrape-sdk -- npx -y scrape-sdk-mcp
+```
+
+Codex:
+
+```bash
+codex mcp add scrape-sdk -- npx -y scrape-sdk-mcp
+```
+
+Cursor, and anything else that reads a config file:
 
 ```json title="mcp.json"
 {
   "mcpServers": {
     "scrape-sdk": {
       "command": "npx",
-      "args": ["-y", "scrape-sdk-mcp"],
-      "env": {
-        "FIRECRAWL_API_KEY": "fc-...",
-        "FIRECRAWL_KEYLESS": "1",
-        "TINYFISH_API_KEY": "sk-tinyfish-...",
-        "TINYFISH_AGENT": "1",
-        "TAVILY_API_KEY": "tvly-...",
-        "JINA_API_KEY": "jina_..."
-      }
+      "args": ["-y", "scrape-sdk-mcp"]
     }
   }
 }
 ```
 
-A copy lives at `examples/mcp.json`. The skill at `skills/scrape-sdk/` ships a sibling `mcp.json`.
+It works like this, with no keys. To add a provider, put its key in an `env` block. The names are in [Providers](/docs/providers).
 
-Tools:
+## Tools
 
-- `scrape_url` — always. Full page markdown, default 20_000 chars, `truncated` + `charCount` + `failedOverFrom`. Named so it does not collide with host `WebFetch`. Use this when you need the real page.
-- `search_web` — when TinyFish, Tavily, Firecrawl, or another search provider is configured. Otherwise use the host WebSearch.
-- `map_site` / `crawl_site` / `extract_json` — when a configured provider supports them. Hosts do not ship these.
-- `run_web_agent` — only when `TINYFISH_AGENT=1`; this is a metered interactive operation.
+| Tool | Listed when |
+| :--- | :--- |
+| `scrape_url` | Always |
+| `search_web` | Always, unless you turn keyless providers off |
+| `map_site` | Firecrawl is configured |
+| `crawl_site` | Firecrawl, Spider or a context.dev key is configured |
+| `extract_json` | Firecrawl, Exa, Browserbase or a context.dev key is configured |
+| `run_web_agent` | `TINYFISH_AGENT=1` and a TinyFish key |
 
-`fromEnv()` reads `FIRECRAWL_API_KEY` (or `FIRECRAWL_KEY`), `FIRECRAWL_KEYLESS=1`, `TINYFISH_API_KEY`, `TAVILY_API_KEY`, `JINA_API_KEY`, `SPIDER_API_KEY`, and `BROWSERBASE_API_KEY`.
+An agent never sees a tool it cannot use.
+
+## Why not the built-in fetch
+
+Many coding agents hand a fetched page to a smaller model and pass on what that model wrote. `scrape_url` returns the text of the page. It stops at 20,000 characters and says so with `truncated: true`. Raise `maxChars` for the rest.

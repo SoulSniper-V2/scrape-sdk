@@ -1,46 +1,30 @@
 ---
-title: Machine-readable documentation
-description: Use raw Markdown, LLM indexes, JSONL entities, and the schema map for agent retrieval.
+title: Docs in markdown
+description: Every page of this site has a second version for machines.
 ---
 
-The docs site exposes the active navigation through formats that do not require scraping rendered HTML.
+Ask for markdown and you get markdown, from the home page and from every docs page.
 
-| Endpoint | Purpose |
-| :--- | :--- |
-| `/llms.txt` | Site-level LLM index |
-| `/docs/llms.txt` | Documentation-only index |
-| `/llms-full.txt` | Combined current documentation text |
-| `/feeds/docs.jsonl` | One typed JSON object per current page |
-| `/schemamap.xml` | Machine-readable surface map |
-| `/docs/<path>.md` | Raw Markdown for one current page |
+```bash
+curl -H 'Accept: text/markdown' https://www.scrape-sdk.com/docs/quickstart
+```
 
-Every rendered page includes **Copy Markdown** and **View Markdown** controls.
-
-## Prefer canonical URLs
-
-Use current `/docs/...` URLs. Append `.md` to get the page as Markdown, for example `/docs/quickstart.md`.
-
-## Retrieve one page
+Or add `.md` to the URL:
 
 ```bash
 curl https://www.scrape-sdk.com/docs/quickstart.md
 ```
 
-The response starts with the page title and canonical URL, then the Markdown body.
+Each page starts with its title and its canonical URL.
 
-## Retrieve the full corpus
+## Everything at once
 
-Use `/llms-full.txt` for a compact single request or `/feeds/docs.jsonl` when your indexer wants discrete route records.
-
-```bash
-curl https://www.scrape-sdk.com/llms.txt
-curl https://www.scrape-sdk.com/feeds/docs.jsonl
-```
-
-## Coding-agent skill
-
-```bash
-npx skills add SoulSniper-V2/scrape-sdk --skill scrape-sdk
-```
-
-Agents should refresh `/llms.txt` (or this page's Markdown) before integrating the package, instead of scraping the HTML docs.
+| URL | What it is |
+| :--- | :--- |
+| `/index.md` | The product on one page |
+| `/llms.txt` | The product, plus an index of the docs |
+| `/docs/llms.txt` | The index alone |
+| `/llms-full.txt` | Every docs page in one file |
+| `/feeds/docs.jsonl` | One JSON record per page, for indexing |
+| `/schemamap.xml` | A map of the feeds |
+| `/skill.md` | The coding agent skill |

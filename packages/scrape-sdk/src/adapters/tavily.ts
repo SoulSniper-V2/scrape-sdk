@@ -93,6 +93,11 @@ export function tavily(config: TavilyConfig): ScrapeProvider {
               max_results: options?.limit ?? 8,
               include_answer: options?.includeAnswer ?? false,
               include_raw_content: options?.includeRawContent ?? false,
+              ...(options?.includeDomains?.length ? { include_domains: options.includeDomains } : {}),
+              ...(options?.excludeDomains?.length ? { exclude_domains: options.excludeDomains } : {}),
+              ...(options?.afterDate ? { start_date: options.afterDate } : {}),
+              ...(options?.beforeDate ? { end_date: options.beforeDate } : {}),
+              ...(options?.domainType === "news" ? { topic: "news" } : {}),
             },
             auth
           ),

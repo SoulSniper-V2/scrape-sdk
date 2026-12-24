@@ -1,7 +1,7 @@
 {
   "name": "scrape-sdk",
-  "version": "0.3.0",
-  "description": "TypeScript client to scrape URLs to markdown with failover across Firecrawl, TinyFish, Jina, Tavily, Spider, Browserbase, and local Cheerio",
+  "version": "0.4.0",
+  "description": "Read any web page as markdown. One TypeScript client over Firecrawl, context.dev, Exa, Parallel, TinyFish, Tavily, Jina, Spider, Browserbase and a local reader, with failover.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -42,6 +42,21 @@
       "import": "./dist/adapters/tinyfish.js",
       "default": "./dist/adapters/tinyfish.js"
     },
+    "./context": {
+      "types": "./dist/adapters/context.d.ts",
+      "import": "./dist/adapters/context.js",
+      "default": "./dist/adapters/context.js"
+    },
+    "./exa": {
+      "types": "./dist/adapters/exa.d.ts",
+      "import": "./dist/adapters/exa.js",
+      "default": "./dist/adapters/exa.js"
+    },
+    "./parallel": {
+      "types": "./dist/adapters/parallel.d.ts",
+      "import": "./dist/adapters/parallel.js",
+      "default": "./dist/adapters/parallel.js"
+    },
     "./local": {
       "types": "./dist/adapters/local.d.ts",
       "import": "./dist/adapters/local.js",
@@ -55,7 +70,7 @@
   },
   "scripts": {
     "build": "node scripts/clean-dist.mjs && tsc -p tsconfig.build.json",
-    "test": "tsc -p tsconfig.test.json && node --test .test-dist/client.test.js .test-dist/adapters.test.js .test-dist/ai.test.js .test-dist/tinyfish.test.js .test-dist/firecrawl-keyless.test.js .test-dist/from-env.test.js",
+    "test": "tsc -p tsconfig.test.json && node --test .test-dist/client.test.js .test-dist/adapters.test.js .test-dist/ai.test.js .test-dist/tinyfish.test.js .test-dist/firecrawl-keyless.test.js .test-dist/from-env.test.js .test-dist/new-providers.test.js .test-dist/instructions.test.js",
     "typecheck": "tsc --noEmit -p tsconfig.test.json"
   },
   "keywords": [
@@ -64,6 +79,10 @@
     "crawler",
     "markdown",
     "firecrawl",
+    "context-dev",
+    "exa",
+    "parallel",
+    "web-search",
     "tinyfish",
     "jina",
     "tavily",
@@ -75,9 +94,9 @@
   "author": "Arush Wadhawan <https://x.com/be_arsh>",
   "license": "MIT",
   "dependencies": {
-    "cheerio": "^1.0.0",
+    "@mixmark-io/domino": "^2.2.0",
     "turndown": "^7.2.0",
-    "zod": "^3.25.76"
+    "zod": "^4.6.7"
   },
   "peerDependencies": {
     "ai": ">=5.0.0"

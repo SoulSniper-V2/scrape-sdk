@@ -1,21 +1,46 @@
 ---
-title: Offline testing
-description: Inject fetch or use the local adapter.
+title: Testing
+description: Run your tests without touching the network.
 ---
+
+Every provider takes a `fetch`. Pass one that returns what you want to test against.
 
 ```ts
 import { createScrapeClient } from "scrape-sdk";
 import { local } from "scrape-sdk/local";
 
-const scraper = createScrapeClient({
+const client = createScrapeClient({
   provider: local({
-    fetch: async (url) => new Response("<html><article><h1>Hi</h1></article></html>", {
-      headers: { "content-type": "text/html" },
-    }),
+    fetch: async () =>
+      new Response("<article><h1>Hi</h1></article>", {
+        headers: { "content-type": "text/html" },
+      }),
   }),
 });
 
-const page = await scraper.scrape("https://example.com");
+const page = await client.scrape("https://example.com/post");
+page.markdown; // # Hi
 ```
 
-Every adapter accepts `fetch` in its config so tests can pin real request URLs and JSON shapes without the network.
+## Test the failover
+
+Put a provider in front that always fails.
+
+```ts
+import { RateLimitError, type ScrapeProvider } from "scrape-sdk";
+
+const limited: ScrapeProvider = {
+  name: "limited",
+  capabilities: ["scrape"],
+  cost: 0,
+  scrape: async () => {
+    throw new RateLimitError("limited");
+  },
+};
+
+const client = createScrapeClient({ providers: [limited, local({ fetch })], retries: 0 });
+const page = await client.scrape("https://example.com/post");
+page.failedOverFrom; // [{ provider: "limited", reason: "429" }]
+```
+
+The home page of this site runs on the same trick.

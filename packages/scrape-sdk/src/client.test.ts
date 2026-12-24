@@ -705,6 +705,17 @@ describe("ScrapeClient", () => {
 });
 
 describe("markdown pipeline", () => {
+  it("resolves relative links and drops links with nothing to read", () => {
+    const html = `<main><p>${"Words that make this the main content. ".repeat(4)}</p>
+      <a href="/next">Next</a><a href="vote?id=1"><span></span></a><img src="a.png" alt="A"></main>`;
+    const doc = parseHtml(html, "https://example.com/posts/1", true);
+    const md = htmlToMarkdown(doc.mainHtml);
+    assert.match(md, /\[Next\]\(https:\/\/example\.com\/next\)/);
+    assert.match(md, /!\[A\]\(https:\/\/example\.com\/posts\/a\.png\)/);
+    assert.doesNotMatch(md, /vote/);
+    assert.ok(doc.links.includes("https://example.com/posts/vote?id=1"));
+  });
+
   it("extracts main content and converts to ATX markdown", () => {
     const html = `<html lang="en"><head><title>Doc</title>
       <meta name="description" content="About docs">

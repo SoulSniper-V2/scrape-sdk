@@ -1,7 +1,4 @@
 {
   "title": "For agents",
-  "pages": [
-    "index",
-    "machine-readable-docs"
-  ]
+  "pages": ["index", "machine-readable-docs"]
 }

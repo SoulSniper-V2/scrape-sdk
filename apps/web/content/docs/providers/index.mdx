@@ -1,14 +1,66 @@
 ---
-title: Providers
-description: What each adapter calls, and what it can do.
+title: All ten
+description: What each provider can do, in the order they are tried.
 ---
 
-| Provider | scrape | search | map | crawl | extract | JS |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| Firecrawl v2 / Keyless | yes | yes | `/map` | polls job id | JSON format | yes |
-| TinyFish | Fetch | Search | no | no | Agent (opt-in) | rendered Fetch |
-| Jina | yes | yes | no | no | no | reader engine |
-| Tavily | `/extract` | `/search` | no | no | no | vendor |
-| Spider | `/scrape` | no | no | `/crawl` | no | `request: smart` |
-| Browserbase | Fetch API | no | no | no | JSON format | **no** |
-| Local | static HTML | no | no | no | no | no |
+| # | Provider | scrape | search | map | crawl | extract | JavaScript |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | [Firecrawl](/docs/providers/firecrawl) | yes | yes | yes | yes | yes | yes |
+| 2 | [TinyFish](/docs/providers/tinyfish) | yes | yes | | | with agent | yes |
+| 3 | [Tavily](/docs/providers/tavily) | yes | yes | | | | |
+| 4 | [context.dev](/docs/providers/context) | yes | yes | | with key | with key | with key |
+| 5 | [Exa](/docs/providers/exa) | yes | yes | | | yes | |
+| 6 | [Parallel](/docs/providers/parallel) | yes | yes | | | | |
+| 7 | [Spider](/docs/providers/spider) | yes | | | yes | | yes |
+| 8 | [Browserbase](/docs/providers/browserbase) | yes | | | | yes | |
+| 9 | [Jina](/docs/providers/jina) | yes | with key | | | | yes |
+| 10 | [Local](/docs/providers/local) | yes | | | | | |
+
+`fromEnv()`, `scrape()` and the command line all use this order. Setting a key adds that provider. Without a key, context.dev moves behind Jina. See [Without a key](/docs/keyless).
+
+## Keys
+
+| Variable | Provider |
+| :--- | :--- |
+| `FIRECRAWL_API_KEY` | Firecrawl |
+| `TINYFISH_API_KEY` | TinyFish |
+| `TAVILY_API_KEY` | Tavily |
+| `CONTEXT_DEV_API_KEY` | context.dev |
+| `EXA_API_KEY` | Exa |
+| `PARALLEL_API_KEY` | Parallel |
+| `SPIDER_API_KEY` | Spider |
+| `BROWSERBASE_API_KEY` | Browserbase |
+| `JINA_API_KEY` | Jina |
+
+`npx scrape-sdk providers` shows which are set on this machine. It never prints a key.
+
+## Write your own
+
+A provider is an object with a name, a list of capabilities and a `scrape` function.
+
+```ts
+import { createScrapeClient, type ScrapeProvider } from "scrape-sdk";
+import { local } from "scrape-sdk/local";
+
+const archive: ScrapeProvider = {
+  name: "archive",
+  capabilities: ["scrape"],
+  cost: 1,
+  async scrape(url) {
+    const startedAt = Date.now();
+    const markdown = await readFromMyArchive(url);
+    return {
+      url,
+      title: "",
+      markdown,
+      metadata: {},
+      provider: "archive",
+      latencyMs: Date.now() - startedAt,
+    };
+  },
+};
+
+const client = createScrapeClient({ providers: [archive, local()] });
+```
+
+Throw when you cannot serve a page. The client treats that as a reason to move on.

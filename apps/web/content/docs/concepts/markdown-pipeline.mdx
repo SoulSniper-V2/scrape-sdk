@@ -1,14 +1,16 @@
 ---
-title: Markdown pipeline
-description: Where markdown is produced.
+title: Where the markdown comes from
+description: What happens to a page before you see it.
 ---
 
-Cloud adapters return vendor markdown. Only **local** runs the in-process pipeline:
+Hosted providers return their own markdown, and it is passed on as they sent it. Two providers can give you slightly different text for the same page.
 
-1. Fetch HTML
-2. Strip nav/footer/script/style/cookie chrome
-3. Prefer `article`, `main`, `[role=main]`, or the densest text block
-4. Convert with turndown (ATX headings, fenced code)
-5. Collapse extra blank lines
+The local provider does the work itself:
 
-`onlyMainContent: false` keeps the full body.
+1. Fetch the HTML.
+2. Remove navigation, footers, scripts, styles and cookie banners.
+3. Keep `article`, `main` or `[role=main]`. Without those, keep the densest block of text.
+4. Convert to markdown with `#` headings and fenced code.
+5. Collapse extra blank lines.
+
+Set `onlyMainContent: false` to skip steps 2 and 3.

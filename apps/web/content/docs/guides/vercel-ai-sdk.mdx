@@ -1,32 +1,38 @@
 ---
-title: Vercel AI SDK
-description: scrape_url tools with inputSchema for generateText / streamText in your app.
+title: AI SDK tools
+description: Give the agent you are building the same tools.
 ---
-
-Use these tools inside **your** product agent. Host WebFetch often summarizes — `scrape_url` returns the page.
 
 ```ts
 import { generateText, stepCountIs } from "ai";
 import { fromEnv } from "scrape-sdk";
 import { createTools } from "scrape-sdk/ai";
 
-const scraper = fromEnv();
-
 const { text } = await generateText({
-  model: "openai/gpt-5.4",
-  tools: createTools(scraper),
+  model: "anthropic/claude-sonnet-5.5",
+  tools: createTools(fromEnv()),
   stopWhen: stepCountIs(6),
-  prompt: "Summarize the latest posts on https://news.ycombinator.com",
+  prompt: "Who invented ribbon cable, and where? Cite the page.",
 });
 ```
 
-| Tool | When |
-| :--- | :--- |
-| `scrape_url` | You have a URL. Full markdown, default `maxChars` 20000. Returns `truncated` and `charCount`. |
-| `search_web` | App agent with no host search. Then scrape the best hits. |
-| `map_site` | List URLs on a site (Firecrawl). |
-| `crawl_site` | Many page bodies. Expensive; prefer map + scrape. |
-| `extract_json` | Structured fields via JSON Schema. |
-| `run_web_agent` | Opt-in goal-based browser automation; may consume paid provider credits. |
+`createTools` looks at the client and leaves out what it cannot do.
 
-Each tool uses Zod `inputSchema` (AI SDK 5/6). Search/map/crawl/extract/agent are omitted when the client cannot do them.
+| Tool | For |
+| :--- | :--- |
+| `scrape_url` | A known URL. Returns up to 20,000 characters unless you ask for more |
+| `search_web` | Finding URLs. Scrape the best ones before relying on them |
+| `map_site` | Listing a site before choosing pages |
+| `crawl_site` | Many pages in one call. Slow |
+| `extract_json` | Fields that match a JSON Schema |
+| `run_web_agent` | Multi-step work. Metered, and off by default |
+
+Use a single tool if that is all you need:
+
+```ts
+import { scrapeTool } from "scrape-sdk/ai";
+
+const tools = { read_page: scrapeTool(client) };
+```
+
+Works with AI SDK 5 and later.

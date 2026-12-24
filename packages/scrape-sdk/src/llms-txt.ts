@@ -27,7 +27,7 @@ export async function tryLlmsTxt(
       fetchFn(candidate, {
         headers: {
           Accept: "text/plain, text/markdown;q=0.9, */*;q=0.1",
-          "User-Agent": "Mozilla/5.0 (compatible; ScrapeSDK/0.2; +https://github.com/SoulSniper-V2/scrape-sdk)",
+          "User-Agent": "Mozilla/5.0 (compatible; ScrapeSDK/0.4; +https://github.com/SoulSniper-V2/scrape-sdk)",
           ...options.headers,
         },
         signal: merged,

@@ -1,0 +1,31 @@
+---
+title: Exa
+description: Semantic search, then the page text.
+---
+
+```ts
+import { exa } from "scrape-sdk/exa";
+
+exa({ apiKey: process.env.EXA_API_KEY! });
+```
+
+Exa finds pages by meaning, so describe the page you want instead of listing keywords. Results come back with the passages that matched as the snippet.
+
+```ts
+const client = createScrapeClient({ provider: exa({ apiKey }) });
+
+await client.search("engineers explaining why ribbon cables disappeared from PCs", {
+  limit: 5,
+  afterDate: "2020-01-01",
+});
+```
+
+Add `includeRawContent: true` to get the full text of every result in the same call.
+
+## Search modes
+
+`searchType` is `auto` by default. Use `lite` for speed, or `deep-lite` and `deep` for slower, wider searches.
+
+## Endpoints
+
+`POST https://api.exa.ai/contents` for `scrape()` and `extract()`, `POST https://api.exa.ai/search` for `search()`. Extraction uses a summary shaped by your JSON Schema, so a model writes the values. HTML output, selectors and custom headers are not supported.

@@ -1,0 +1,38 @@
+---
+title: Command line
+description: Read a page from any shell, with nothing to install.
+---
+
+```bash
+npx scrape-sdk https://example.com
+```
+
+The page goes to stdout. The receipt goes to stderr, so pipes stay clean.
+
+```bash
+npx scrape-sdk https://example.com > page.md
+# via context in 215ms
+```
+
+## Commands
+
+| Command | Does |
+| :--- | :--- |
+| `scrape-sdk <url>` | One page as markdown |
+| `scrape-sdk search <query>` | URLs and snippets |
+| `scrape-sdk map <url>` | The URLs on a site |
+| `scrape-sdk crawl <url>` | Markdown for many pages |
+| `scrape-sdk agent <url> <goal>` | A web agent, if you have switched it on |
+| `scrape-sdk providers` | What is configured, and which key adds what |
+| `scrape-sdk instructions` | How to use all this, written for a coding agent |
+
+## Options
+
+| Option | Does |
+| :--- | :--- |
+| `--json` | Prints the whole result object |
+| `--provider exa` | Puts one provider first. The keyless ones stay behind it |
+| `--format text` | `markdown`, `html` or `text` |
+| `--limit 20` | How many results, URLs or pages |
+
+If every provider fails, the exit code is 1 and the error names each of them.

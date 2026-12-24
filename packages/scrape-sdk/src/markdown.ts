@@ -1,5 +1,21 @@
-import * as cheerio from "cheerio";
+// @ts-expect-error The package ships ambient types, not a module.
+import domino from "@mixmark-io/domino";
 import TurndownService from "turndown";
+
+/** The slice of the DOM used here. The package builds without the `dom` lib. */
+interface Element {
+  textContent: string | null;
+  innerHTML: string;
+  getAttribute(name: string): string | null;
+  setAttribute(name: string, value: string): void;
+  querySelector(selector: string): Element | null;
+  querySelectorAll(selector: string): ArrayLike<Element>;
+  remove(): void;
+}
+interface Document extends Omit<Element, "getAttribute" | "setAttribute" | "remove"> {
+  documentElement: Element & { outerHTML: string };
+  body: Element | null;
+}
 
 const turndown = new TurndownService({
   headingStyle: "atx",
@@ -37,44 +53,40 @@ export interface HtmlDocument {
 }
 
 export function parseHtml(html: string, pageUrl: string, onlyMainContent = true): HtmlDocument {
-  const $ = cheerio.load(html);
-  const title =
-    $("meta[property='og:title']").attr("content")?.trim() ||
-    $("title").first().text().trim() ||
-    $("h1").first().text().trim() ||
-    "";
+  const doc = domino.createDocument(html) as unknown as Document;
+  const attr = (selector: string, name: string) => doc.querySelector(selector)?.getAttribute(name)?.trim();
+  const textOf = (selector: string) => doc.querySelector(selector)?.textContent?.trim();
+
+  const title = attr("meta[property='og:title']", "content") || textOf("title") || textOf("h1") || "";
   const description =
-    $("meta[name='description']").attr("content")?.trim() ||
-    $("meta[property='og:description']").attr("content")?.trim() ||
-    "";
-  const ogImage = $("meta[property='og:image']").attr("content")?.trim() || "";
-  const language = $("html").attr("lang")?.trim() || "";
-  const canonicalUrl = $("link[rel='canonical']").attr("href")?.trim();
+    attr("meta[name='description']", "content") || attr("meta[property='og:description']", "content") || "";
+  const ogImage = attr("meta[property='og:image']", "content") || "";
+  const language = attr("html", "lang") || "";
+  const canonicalUrl = attr("link[rel='canonical']", "href");
 
-  $(BOILERPLATE).remove();
+  for (const node of Array.from(doc.querySelectorAll(BOILERPLATE))) node.remove();
 
-  const mainHtml = onlyMainContent ? pickMainHtml($) : $("body").html() || $.html();
+  const links = new Set<string>();
+  const images = new Set<string>();
+  // Resolve URLs in place, so links in the markdown still work once it leaves the page.
+  for (const node of Array.from(doc.querySelectorAll("a[href]"))) {
+    const href = absolutize(pageUrl, node.getAttribute("href"));
+    if (!href) continue;
+    links.add(href);
+    node.setAttribute("href", href);
+    // Icon-only links leave `[ ](url)` behind and say nothing.
+    if (!node.textContent?.trim() && !node.querySelector("img[alt]:not([alt=''])")) node.remove();
+  }
+  for (const node of Array.from(doc.querySelectorAll("img[src]"))) {
+    const src = absolutize(pageUrl, node.getAttribute("src"));
+    if (!src) continue;
+    images.add(src);
+    node.setAttribute("src", src);
+  }
+
+  const body = doc.body?.innerHTML || doc.documentElement.outerHTML;
+  const mainHtml = onlyMainContent ? pickMainHtml(doc) || body : body;
   const text = markdownToText(htmlToMarkdown(mainHtml));
-
-  const links: string[] = [];
-  const images: string[] = [];
-  const seenLinks = new Set<string>();
-  const seenImages = new Set<string>();
-
-  $("a[href]").each((_, el) => {
-    const abs = absolutize(pageUrl, $(el).attr("href"));
-    if (abs && !seenLinks.has(abs)) {
-      seenLinks.add(abs);
-      links.push(abs);
-    }
-  });
-  $("img[src]").each((_, el) => {
-    const abs = absolutize(pageUrl, $(el).attr("src"));
-    if (abs && !seenImages.has(abs)) {
-      seenImages.add(abs);
-      images.push(abs);
-    }
-  });
 
   return {
     title,
@@ -85,8 +97,8 @@ export function parseHtml(html: string, pageUrl: string, onlyMainContent = true)
     html,
     mainHtml,
     text,
-    links,
-    images,
+    links: [...links],
+    images: [...images],
   };
 }
 
@@ -110,7 +122,7 @@ export function markdownToText(markdown: string): string {
     .trim();
 }
 
-function pickMainHtml($: cheerio.CheerioAPI): string {
+function pickMainHtml(doc: Document): string | undefined {
   const candidates = [
     "article",
     "main",
@@ -124,29 +136,23 @@ function pickMainHtml($: cheerio.CheerioAPI): string {
     ".prose",
   ];
   for (const selector of candidates) {
-    const node = $(selector).first();
-    if (node.length && textLen(node) > 80) {
-      return node.html() || "";
-    }
+    const node = doc.querySelector(selector);
+    if (node && textLen(node) > 80) return node.innerHTML;
   }
 
-  let best: { html: string; score: number } | undefined;
-  $("div, section").each((_, el) => {
-    const node = $(el);
-    const score = textLen(node) - node.find("a").length * 20;
-    if (!best || score > best.score) {
-      best = { html: node.html() || "", score };
-    }
-  });
-  if (best && best.score > 120) return best.html;
-  return $("body").html() || $.html();
+  let best: { node: Element; score: number } | undefined;
+  for (const node of Array.from(doc.querySelectorAll("div, section"))) {
+    const score = textLen(node) - node.querySelectorAll("a").length * 20;
+    if (!best || score > best.score) best = { node, score };
+  }
+  return best && best.score > 120 ? best.node.innerHTML : undefined;
 }
 
-function textLen(node: { text: () => string }): number {
-  return node.text().replace(/\s+/g, " ").trim().length;
+function textLen(node: Element): number {
+  return (node.textContent ?? "").replace(/\s+/g, " ").trim().length;
 }
 
-function absolutize(base: string, href?: string): string | undefined {
+function absolutize(base: string, href: string | null): string | undefined {
   if (!href || href.startsWith("javascript:") || href.startsWith("mailto:") || href.startsWith("#")) {
     return undefined;
   }
