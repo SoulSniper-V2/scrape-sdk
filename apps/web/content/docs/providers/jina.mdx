@@ -1,12 +1,17 @@
 ---
-title: Jina Reader
-description: r.jina.ai scrape and s.jina.ai search.
+title: Jina
+description: A reader that works from most networks with no key.
 ---
 
 ```ts
 import { jina } from "scrape-sdk/jina";
 
-jina({ apiKey: process.env.JINA_API_KEY }) // key optional for light use
+jina();                                      // read pages
+jina({ apiKey: process.env.JINA_API_KEY });  // higher limits, and search
 ```
 
-Scrape uses `GET https://r.jina.ai/{url}` with `Accept: application/json` (not SSE). Search uses `POST https://s.jina.ai/` with `{ q }`.
+Jina is first in line when you have no keys. Some networks are refused without one. You will see `jina auth` in the receipt, and the next provider takes the call.
+
+## Endpoints
+
+`GET https://r.jina.ai/{url}` for `scrape()` and `POST https://s.jina.ai/` for `search()`.

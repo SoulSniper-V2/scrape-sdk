@@ -111,7 +111,7 @@ export function searchTool(client: ScrapeClient): AgentTool<typeof searchInput, 
 }> {
   return {
     description:
-      "Search the live web via configured scrape providers (TinyFish, Tavily, Jina, Firecrawl). Use in an app agent that has no host WebSearch. Then scrape_url the 1–3 best results.",
+      "Search the live web and get back URLs with snippets. Works without an API key. Snippets are leads, not evidence: scrape_url the 1–3 best results before you rely on them.",
     inputSchema: searchInput,
     execute: async ({ query, limit, purpose, location, language, includeDomains, excludeDomains, recencyMinutes, afterDate, beforeDate, domainType }) => {
       const result = await client.search(query, {

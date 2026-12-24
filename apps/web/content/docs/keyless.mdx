@@ -1,0 +1,35 @@
+---
+title: Without a key
+description: What works before you sign up for anything, and where its limits are.
+---
+
+With no keys set, `scrape()` and `search()` both work. Three providers make up the chain:
+
+1. **Jina** reads the page. Some networks are refused without a key.
+2. **context.dev** reads the page, and answers searches. The free quota is per day and shared by scrape and search.
+3. **Local** fetches the HTML itself and converts it. No JavaScript, no third party.
+
+```bash
+npx scrape-sdk search "ribbon cable history"
+```
+
+## What needs a key
+
+Crawl, map, extract, custom headers, images and waiting for JavaScript. Without a provider that can do them you get a `CapabilityError` or an `UnsupportedOptionError`, not a worse page.
+
+## Where your URLs go
+
+Jina and context.dev are third parties, and they see the URLs you ask for. To stay on your own machine, use the local provider alone:
+
+```ts
+import { createScrapeClient } from "scrape-sdk";
+import { local } from "scrape-sdk/local";
+
+const client = createScrapeClient({ provider: local() });
+```
+
+To keep the default chain but drop context.dev, set `CONTEXT_KEYLESS=0` or call `fromEnv({ contextKeyless: false })`.
+
+## Firecrawl without a key
+
+Firecrawl also has a free path. It is off until you ask for it, with `FIRECRAWL_KEYLESS=1` or `fromEnv({ firecrawlKeyless: true })`. It then goes first.

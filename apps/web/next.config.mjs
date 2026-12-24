@@ -13,6 +13,12 @@ const config = {
   turbopack: {
     root: repoRoot,
   },
+  async redirects() {
+    return [
+      { source: "/docs/mcp", destination: "/docs/guides/model-context-protocol", permanent: true },
+      { source: "/docs/ai-sdk", destination: "/docs/guides/vercel-ai-sdk", permanent: true },
+    ];
+  },
   async rewrites() {
     return [
       { source: "/docs.md", destination: "/llms.mdx/docs" },

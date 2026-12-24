@@ -9,30 +9,22 @@
     "start": "next start"
   },
   "dependencies": {
-    "@gsap/react": "^2.1.2",
     "@tailwindcss/postcss": "^4.3.3",
     "@types/mdx": "^2.0.14",
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.0.0",
-    "cheerio": "^1.0.0",
-    "clsx": "^2.1.1",
     "fumadocs-core": "^16.14.5",
     "fumadocs-mdx": "^15.3.0",
     "fumadocs-ui": "^16.14.5",
-    "gsap": "^3.15.0",
-    "lucide-react": "^0.408.0",
     "next": "^16.3.1",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
-    "scrape-sdk": "*",
-    "tailwind-merge": "^2.4.0",
-    "turndown": "^7.2.0"
+    "scrape-sdk": "*"
   },
   "devDependencies": {
     "@types/node": "^20.14.10",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
-    "@types/turndown": "^5.0.5",
     "autoprefixer": "^10.5.4",
     "postcss": "^8.5.26",
     "tailwindcss": "^4.3.3",

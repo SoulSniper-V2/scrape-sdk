@@ -1,12 +1,20 @@
 ---
-title: Spider.cloud
-description: Single-page scrape and multi-page crawl.
+title: Spider
+description: One page or a whole site, quickly.
 ---
 
 ```ts
 import { spider } from "scrape-sdk/spider";
 
-spider({ apiKey: process.env.SPIDER_API_KEY! })
+spider({ apiKey: process.env.SPIDER_API_KEY! });
 ```
 
-Uses `POST https://api.spider.cloud/scrape` for one URL and `POST https://api.spider.cloud/crawl` for a site. Not `/v1/crawl`.
+```ts
+const site = await client.crawl("https://example.com", { limit: 50, maxDepth: 3 });
+```
+
+Pages come back in the crawl response, so there is no job to wait for.
+
+## Endpoints
+
+`POST https://api.spider.cloud/scrape` for one page and `POST https://api.spider.cloud/crawl` for a site.

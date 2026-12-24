@@ -1,12 +1,18 @@
 ---
 title: Browserbase
-description: Fetch API markdown — not a Playwright session.
+description: Their Fetch API, without a browser session.
 ---
 
 ```ts
 import { browserbase } from "scrape-sdk/browserbase";
 
-browserbase({ apiKey: process.env.BROWSERBASE_API_KEY!, proxies: false })
+browserbase({ apiKey: process.env.BROWSERBASE_API_KEY!, proxies: false });
 ```
 
-Uses `POST https://api.browserbase.com/v1/fetch` with `format: "markdown"` and `X-BB-API-Key`. This does **not** create a browser session and does **not** execute JavaScript. For SPAs, use Firecrawl. For JSON, pass a `schema` (Fetch `format: "json"`).
+This uses the Fetch API. It does not start a session and does not run JavaScript. For pages that need JavaScript, use Firecrawl, TinyFish or Spider.
+
+Pass a `schema` to get JSON back instead of markdown.
+
+## Endpoint
+
+`POST https://api.browserbase.com/v1/fetch`.

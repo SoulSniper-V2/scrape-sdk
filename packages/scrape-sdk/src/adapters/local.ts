@@ -22,7 +22,7 @@ export function local(config: LocalConfig = {}): ScrapeProvider {
           headers: {
             "User-Agent":
               config.userAgent ||
-              "Mozilla/5.0 (compatible; ScrapeSDK/0.2; +https://github.com/SoulSniper-V2/scrape-sdk)",
+              "Mozilla/5.0 (compatible; ScrapeSDK/0.4; +https://github.com/SoulSniper-V2/scrape-sdk)",
             Accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8",
             ...(options?.headers || {}),
           },

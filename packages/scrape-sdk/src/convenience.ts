@@ -25,7 +25,7 @@ export function setDefaultClient(client: ScrapeClient | undefined): void {
   defaultClient = client;
 }
 
-/** One-shot scrape using `fromEnv()` (Jina + local, plus any keys in the environment). */
+/** One-shot scrape using `fromEnv()` (works with no keys; keyed providers go first). */
 export function scrape(url: string, options?: ScrapeOptions) {
   return getDefaultClient().scrape(url, options);
 }

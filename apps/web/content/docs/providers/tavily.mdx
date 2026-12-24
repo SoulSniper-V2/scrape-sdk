@@ -1,12 +1,22 @@
 ---
 title: Tavily
-description: Extract and search with Bearer auth.
+description: Search that can write you an answer.
 ---
 
 ```ts
 import { tavily } from "scrape-sdk/tavily";
 
-tavily({ apiKey: process.env.TAVILY_API_KEY! })
+tavily({ apiKey: process.env.TAVILY_API_KEY! });
 ```
 
-`scrape()` maps to `POST https://api.tavily.com/extract`. `search()` maps to `POST https://api.tavily.com/search`. Auth is `Authorization: Bearer`, not `api_key` in the body.
+```ts
+const { answer, results } = await client.search("who invented ribbon cable", {
+  includeAnswer: true,
+});
+```
+
+`answer` is written by a model from the results, so check it against them. Add `includeRawContent: true` for the page text of each result.
+
+## Endpoints
+
+`POST https://api.tavily.com/extract` for `scrape()` and `POST https://api.tavily.com/search` for `search()`. HTML output and custom headers are not supported.

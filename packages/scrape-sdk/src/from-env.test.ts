@@ -14,6 +14,11 @@ const ENV_KEYS = [
   "BROWSERBASE_API_KEY",
   "JINA_API_KEY",
   "JINA_KEY",
+  "CONTEXT_DEV_API_KEY",
+  "CONTEXT_API_KEY",
+  "CONTEXT_KEYLESS",
+  "EXA_API_KEY",
+  "PARALLEL_API_KEY",
 ];
 
 describe("fromEnv provider discovery", () => {
@@ -22,19 +27,30 @@ describe("fromEnv provider discovery", () => {
     try {
       for (const key of ENV_KEYS) delete process.env[key];
 
-      assert.deepEqual(fromEnv({ cache: false }).listProviders(), ["jina", "local"]);
+      assert.deepEqual(fromEnv({ cache: false }).listProviders(), ["jina", "context", "local"]);
       assert.deepEqual(fromEnv({ cache: false, firecrawlKeyless: true }).listProviders(), [
         "firecrawl",
         "jina",
+        "context",
         "local",
       ]);
 
       process.env.TINYFISH_API_KEY = "tf-test";
-      assert.deepEqual(fromEnv({ cache: false }).listProviders(), ["tinyfish", "jina", "local"]);
+      assert.deepEqual(fromEnv({ cache: false }).listProviders(), ["tinyfish", "jina", "context", "local"]);
       process.env.TINYFISH_AGENT = "1";
       const client = fromEnv({ cache: false, tinyfishAgent: true });
-      assert.deepEqual(client.listProviders(), ["tinyfish", "jina", "local"]);
+      assert.deepEqual(client.listProviders(), ["tinyfish", "jina", "context", "local"]);
       assert.equal(client.supports("agent"), true);
+      delete process.env.TINYFISH_API_KEY;
+
+      process.env.CONTEXT_KEYLESS = "0";
+      assert.deepEqual(fromEnv({ cache: false }).listProviders(), ["jina", "local"]);
+      assert.deepEqual(fromEnv({ cache: false, contextKeyless: true }).listProviders(), ["jina", "context", "local"]);
+
+      process.env.CONTEXT_DEV_API_KEY = "ctx-test";
+      process.env.EXA_API_KEY = "exa-test";
+      process.env.PARALLEL_API_KEY = "parallel-test";
+      assert.deepEqual(fromEnv({ cache: false }).listProviders(), ["context", "exa", "parallel", "jina", "local"]);
     } finally {
       for (const key of ENV_KEYS) {
         const value = snapshot[key];

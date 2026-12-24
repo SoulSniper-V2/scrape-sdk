@@ -1,8 +1,4 @@
 {
   "title": "Guides",
-  "pages": [
-    "vercel-ai-sdk",
-    "model-context-protocol",
-    "offline-testing"
-  ]
+  "pages": ["command-line", "model-context-protocol", "vercel-ai-sdk", "offline-testing"]
 }

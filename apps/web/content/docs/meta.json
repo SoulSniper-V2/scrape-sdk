@@ -2,18 +2,20 @@
   "title": "Documentation",
   "pages": [
     "index",
-    "installation",
     "quickstart",
+    "installation",
     "how-it-works",
+    "keyless",
     "---Providers---",
-    "providers",
-    "---Concepts---",
-    "concepts",
-    "---Guides---",
-    "guides",
+    "...providers",
     "---For agents---",
-    "agents",
-    "---API Reference---",
-    "api-reference"
+    "...agents",
+    "guides/command-line",
+    "guides/model-context-protocol",
+    "guides/vercel-ai-sdk",
+    "---Reference---",
+    "...api-reference",
+    "...concepts",
+    "guides/offline-testing"
   ]
 }

@@ -1,15 +1,68 @@
 ---
-title: How it works
-description: Routing, retries, timeouts, and capabilities.
+title: How failover works
+description: What gets retried, what moves on, and what stops.
 ---
 
-1. **Validate** the URL (`http` / `https` only).
-2. **Prefer `/llms.txt`** on a site root or `/docs` path when the requested options are compatible (skip article URLs). The probe is bounded by the client timeout; HTML scrape if it misses.
-3. **Select** providers that advertise the required capability (`scrape`, `search`, `crawl`, `extract`, `js`, or `agent`).
-4. **Order** them by `strategy`: `priority` (config order) or `cost` (cheaper first).
-5. **Execute** with an `AbortSignal` timeout. Retryable errors (429, 5xx, timeout) retry on the same provider, then fail over. Auth errors (401/403) do not retry.
-6. **Return** a unified result with `provider`, `latencyMs`, and `failedOverFrom` when a hop happened — or `AllProvidersFailedError` / `CapabilityError`. Goal-based browser work uses the separate `agent()` operation so paid interactive runs are never mistaken for ordinary page fetches.
+One call runs down a list of providers until a page comes back.
 
-Local Cheerio is the only adapter that sanitizes HTML itself. Cloud adapters return the vendor's markdown.
+1. **Check the URL.** Only `http:` and `https:` get through.
+2. **Try `/llms.txt`.** Only for a site root or a docs root, and only when your options allow it. Articles are read as they are. Turn it off with `preferLlmsTxt: false`.
+3. **Pick providers.** Anyone who cannot do the operation is skipped. Asking for `waitForMs` skips providers that do not run JavaScript.
+4. **Call the first one.** Rate limits, 5xx and timeouts get one more attempt. Bad keys and bad requests do not.
+5. **Move on.** The reason is kept, and the next provider gets the same request.
+6. **Return.** You get one result shape, whoever answered.
 
-There is no fake Browserbase page content and no crawl that pretends POST `/crawl` already contains pages.
+## The receipt
+
+Every result says who answered and who failed first.
+
+```ts
+import { scrape, viaLine } from "scrape-sdk";
+
+const page = await scrape("https://en.wikipedia.org/wiki/Ribbon_cable");
+
+page.failedOverFrom; // [{ provider: "jina", reason: "auth" }]
+viaLine(page);       // via context in 1442ms (jina auth)
+```
+
+## What each failure does
+
+| Failure | Same provider again | Next provider |
+| :--- | :--- | :--- |
+| 429 and plan limits | yes | yes |
+| 408, 5xx, timeout, dropped connection | yes | yes |
+| 401, 403 | no | yes |
+| Other 4xx | no | yes |
+| An option the provider cannot honour | no | yes |
+| An empty or malformed response | no | yes |
+| You abort the call | no | no |
+
+Set the number of extra attempts with `retries`. The default is `1`.
+
+## One clock
+
+`timeoutMs` covers the whole call: the `/llms.txt` check, the retries and every provider together. The default is 30 seconds. Crawls and agent runs get four times that.
+
+## When all of them fail
+
+You get an `AllProvidersFailedError`. Its `errors` array holds one error per attempt. Nothing is made up to fill the gap.
+
+```ts
+import { AllProvidersFailedError, scrape } from "scrape-sdk";
+
+try {
+  await scrape(url);
+} catch (error) {
+  if (error instanceof AllProvidersFailedError) {
+    for (const reason of error.errors) console.error(reason.message);
+  }
+}
+```
+
+## Cheapest first
+
+The default order is the order you list providers in. With `strategy: "cost"`, the ones with the lowest relative cost go first.
+
+```ts
+createScrapeClient({ providers, strategy: "cost" });
+```

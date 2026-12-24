@@ -1,0 +1,40 @@
+---
+title: context.dev
+description: Scrape and search with no key. Crawl and extract with one.
+---
+
+```ts
+import { context } from "scrape-sdk/context";
+
+context();                                            // scrape and search
+context({ apiKey: process.env.CONTEXT_DEV_API_KEY }); // plus crawl, extract and waitForMs
+```
+
+context.dev is in the default chain, so you already have it. It is why `search()` works before you sign up for anything.
+
+## Without a key
+
+You get markdown, HTML and web search. Scrape and search share a daily quota that resets at 00:00 UTC, and a search returns ten results at most. When the quota runs out you get a `RateLimitError`, and the client moves on.
+
+`headers`, `waitForMs`, `includeImages` and `schema` need a key. Without one they raise `UnsupportedOptionError`, so a provider that can do them gets the call.
+
+## Search filters
+
+```ts
+await search("silicone rubber insulation", {
+  domainType: "research_paper",
+  afterDate: "2024-01-01",
+});
+```
+
+| Option | `web` | `news` | `research_paper` |
+| :--- | :--- | :--- | :--- |
+| `includeDomains` | yes | yes, up to 3 | |
+| `excludeDomains` | yes | | |
+| `afterDate`, `beforeDate`, `recencyMinutes` | yes | yes | yes |
+| `language` | yes | yes | |
+| `location` | | yes | |
+
+## Endpoints
+
+`POST https://api.context.dev/v1/web/scrape`, `/v1/search` and `/v1/web/crawl`. The credits a call used come back as `costCredits`.

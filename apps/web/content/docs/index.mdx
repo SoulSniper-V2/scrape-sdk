@@ -1,28 +1,35 @@
 ---
-title: TypeScript Scrape SDK
-description: Scrape, search, crawl, extract, and optionally run web agents with one TypeScript client across Firecrawl, TinyFish, Jina, Tavily, Spider, Browserbase Fetch, and local Cheerio.
+title: Read any page as markdown
+description: One TypeScript client over ten web providers. When one fails, the next takes over.
 ---
 
-Scrape SDK is a provider-neutral web client for TypeScript agents. It talks to real vendor APIs, fails over on retryable errors, and returns one typed result shape.
-
-```ts title="scraper.ts"
+```ts
 import { scrape } from "scrape-sdk";
 
-const page = await scrape("https://stripe.com/docs");
-console.log(page.markdown);
-console.log(`via ${page.provider} in ${page.latencyMs}ms`);
+const page = await scrape("https://en.wikipedia.org/wiki/Ribbon_cable");
+
+page.markdown;       // the whole page, not a summary
+page.provider;       // "context"
+page.failedOverFrom; // [{ provider: "jina", reason: "auth" }]
 ```
 
-Use `search()` when you do not have a URL, `crawl()` for a site, and `extract()` for JSON Schema. Providers that cannot perform an operation are skipped. A client (`fromEnv()` / `createScrapeClient`) is optional — `scrape(url)` is enough.
+That runs with no keys and no setup. Add a key for any provider and it joins the front of the chain. Your code stays the same.
+
+## Pick a call
+
+| You have | Call |
+| :--- | :--- |
+| A URL | `scrape(url)` |
+| A question | `search(query)`, then scrape the best results |
+| A site, but not the page | `map(url)`, then scrape |
+| A need for fields, not prose | `extract(url, { schema })` |
+| A need for many pages | `crawl(url)`. Slow, and it can cost credits |
 
 ## Read next
 
 <Cards>
-  <Card title="Install" href="/docs/installation" description="npm, CLI, and the agent skill." />
-  <Card title="Quickstart" href="/docs/quickstart" description="scrape, search, crawl, extract." />
-  <Card title="Providers" href="/docs/providers" description="What each adapter actually calls." />
-  <Card title="AI SDK tools" href="/docs/guides/vercel-ai-sdk" description="createTools() with inputSchema." />
-  <Card title="MCP" href="/docs/guides/model-context-protocol" description="Official SDK stdio server." />
-  <Card title="For agents" href="/docs/agents" description="llms.txt, JSONL, and raw Markdown." />
-  <Card title="API" href="/docs/api-reference/create-scrape-client" description="Client config and methods." />
+  <Card title="Quickstart" href="/docs/quickstart" description="Every call, once, in the order you will need them." />
+  <Card title="Providers" href="/docs/providers" description="What each of the ten can do." />
+  <Card title="How failover works" href="/docs/how-it-works" description="What gets retried, what moves on, what stops." />
+  <Card title="For agents" href="/docs/agents" description="MCP, command line, skill, and docs in markdown." />
 </Cards>

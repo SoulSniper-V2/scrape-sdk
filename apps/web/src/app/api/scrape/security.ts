@@ -116,6 +116,10 @@ async function fetchPinned(resolved: ResolvedPublicUrl, init: RequestInit): Prom
   if (!headers.has("accept-encoding")) headers.set("accept-encoding", "identity");
   const body = await requestBody(init.body);
   const request = resolved.url.protocol === "https:" ? https.request : http.request;
+  // Without a length Node sends the body chunked, which some APIs read as empty.
+  if (body !== undefined) {
+    headers.set("content-length", String(typeof body === "string" ? Buffer.byteLength(body) : body.byteLength));
+  }
   const headerRecord: Record<string, string> = {};
   headers.forEach((value, key) => {
     headerRecord[key] = value;
@@ -135,6 +139,7 @@ async function fetchPinned(resolved: ResolvedPublicUrl, init: RequestInit): Prom
         port: resolved.url.port || undefined,
         path: `${resolved.url.pathname}${resolved.url.search}`,
         method: init.method || "GET",
+        headers: headerRecord,
         lookup: (_hostname, options, callback) => {
           const cb = typeof options === "function" ? options : callback;
           const opts = typeof options === "object" && options !== null ? options : {};

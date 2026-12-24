@@ -1,150 +1,107 @@
-# Scrape SDK
+# scrape-sdk
 
-<p align="center">
-  <a href="https://www.npmjs.com/package/scrape-sdk"><img alt="npm version" src="https://shieldcn.dev/npm/scrape-sdk.svg?variant=secondary&mode=dark" /></a>
-  <a href="https://www.scrape-sdk.com"><img alt="scrape-sdk.com" src="https://shieldcn.dev/badge/site-scrape--sdk.com.svg?variant=secondary&mode=dark" /></a>
-  <a href="https://github.com/SoulSniper-V2/scrape-sdk/stargazers"><img alt="GitHub stars" src="https://shieldcn.dev/github/SoulSniper-V2/scrape-sdk/stars.svg?variant=branded&mode=dark" /></a>
-  <a href="https://x.com/be_arsh"><img alt="Follow @be_arsh on X" src="https://shieldcn.dev/x/follow/be_arsh.svg?variant=branded&mode=dark" /></a>
-</p>
+Read any web page as markdown. One TypeScript client over ten providers. When one fails, the next takes over.
 
-One TypeScript client for scraping URLs to markdown. Pick Firecrawl, TinyFish, Jina, Tavily, Spider, Browserbase, or local Cheerio, then fail over without rewriting callers.
-
-- Adapters against live vendor APIs: Firecrawl v2, TinyFish Fetch/Search/Agent, Jina, Tavily, Spider.cloud, Browserbase Fetch, and Cheerio
-- `scrape(url)` is the verb. `map()`, `crawl()`, `extract()`, `search()`, `agent()`, and `scrapeMany()` when a provider can do them
-- Abortable timeouts, retries on retryable errors, and automatic failover
-- Site/docs roots try `/llms.txt` before HTML
-- `fromEnv()` builds the client from the keys you already have
-- CLI, Vercel AI SDK tools, and an MCP server for full-page markdown
-
-## Install
+[scrape-sdk.com](https://www.scrape-sdk.com) · [Docs](https://www.scrape-sdk.com/docs) · [npm](https://www.npmjs.com/package/scrape-sdk) · [@be_arsh](https://x.com/be_arsh)
 
 ```bash
 npm install scrape-sdk
 ```
 
-Works on Node 20+ and Bun. Keep provider API keys out of client code.
-
-## Usage
-
 ```ts
 import { scrape } from "scrape-sdk";
 
-const page = await scrape("https://stripe.com");
-console.log(page.markdown);
-console.log(`via ${page.provider} in ${page.latencyMs}ms`);
+const page = await scrape("https://en.wikipedia.org/wiki/Ribbon_cable");
+
+page.markdown;       // the whole page, not a summary
+page.provider;       // "context"
+page.failedOverFrom; // [{ provider: "jina", reason: "auth" }]
 ```
 
-No API key required — Jina + local are always in the chain. Add keys and it fails over:
+That works with no keys. Set a key for any provider below and it goes to the front of the chain. Your code stays the same.
 
-```ts
-import { fromEnv } from "scrape-sdk";
+Node 20 or newer, or Bun. Server-side only.
 
-const scraper = fromEnv();
-const page = await scraper.scrape("https://stripe.com");
-```
+## Calls
 
-Firecrawl Keyless is opt-in so a no-key upgrade does not silently change your network or free-quota usage:
-
-```ts
-const scraper = fromEnv({ firecrawlKeyless: true });
-```
-
-Or pick the order yourself:
-
-```ts
-import { createScrapeClient } from "scrape-sdk";
-import { firecrawl } from "scrape-sdk/firecrawl";
-import { jina } from "scrape-sdk/jina";
-import { local } from "scrape-sdk/local";
-
-const scraper = createScrapeClient({
-  providers: [
-    firecrawl({ apiKey: process.env.FIRECRAWL_API_KEY! }),
-    jina(),
-    local(),
-  ],
-});
-```
-
-Providers that cannot perform an operation are skipped. If none can, you get a `CapabilityError` instead of a fake result.
-
-## Behavior notes for 0.3.0
-
-- Client timeouts are cumulative across the `/llms.txt` probe, retries, and fallback providers.
-- `maxChars: 0` is a hard zero-character limit; non-empty output is marked `truncated`.
-- Unsupported adapter options now fail explicitly instead of silently degrading. Target-page `headers` and `format: "html"` can raise `UnsupportedOptionError` on adapters that cannot honor them.
-
-## Methods
-
-| Method | Use when |
+| You have | Call |
 | :--- | :--- |
-| `scrape(url)` | You already have a URL |
-| `search(query)` | You need to find URLs |
-| `map(url)` | You need a site's URL list, not bodies |
-| `crawl(url)` | You need many page bodies from one site |
-| `extract(url, { schema })` | You need structured JSON |
-| `scrapeMany(urls)` | You have a list of URLs |
-| `agent(url, { goal })` | You need an interactive, multi-step web task |
+| A URL | `scrape(url)` |
+| A list of URLs | `scrapeMany(urls)` |
+| A question | `search(query)`, then scrape the best results |
+| A site, but not the page | `map(url)`, then scrape |
+| A need for fields, not prose | `extract(url, { schema })` |
+| A need for many pages | `crawl(url)` |
+| A task that takes clicking | `agent(url, { goal })`. Metered, and off by default |
 
 ## Providers
 
-| Provider | Import | Key | scrape | search | map | crawl | extract | JS |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| Firecrawl v2 / Keyless | `scrape-sdk/firecrawl` | optional | yes | yes | yes | yes | yes | yes |
-| TinyFish Fetch/Search + Agent* | `scrape-sdk/tinyfish` | yes | yes | yes | — | — | Agent* | yes |
-| Jina | `scrape-sdk/jina` | optional | yes | yes | — | — | — | yes |
-| Tavily | `scrape-sdk/tavily` | yes | yes | yes | — | — | — | — |
-| Spider.cloud | `scrape-sdk/spider` | yes | yes | — | — | yes | — | yes |
-| Browserbase | `scrape-sdk/browserbase` | yes | yes | — | — | — | yes | — |
-| Local Cheerio | `scrape-sdk/local` | no | yes | — | — | — | — | no |
+In the order they are tried.
 
-`Agent*` is available only when TinyFish is configured with `enableAgent: true`.
+| | Provider | Import | Key | scrape | search | map | crawl | extract | JS |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | Firecrawl | `scrape-sdk/firecrawl` | `FIRECRAWL_API_KEY` | ● | ● | ● | ● | ● | ● |
+| 2 | TinyFish | `scrape-sdk/tinyfish` | `TINYFISH_API_KEY` | ● | ● | | | agent | ● |
+| 3 | Tavily | `scrape-sdk/tavily` | `TAVILY_API_KEY` | ● | ● | | | | |
+| 4 | context.dev | `scrape-sdk/context` | `CONTEXT_DEV_API_KEY` | ○ | ○ | | ● | ● | ● |
+| 5 | Exa | `scrape-sdk/exa` | `EXA_API_KEY` | ● | ● | | | ● | |
+| 6 | Parallel | `scrape-sdk/parallel` | `PARALLEL_API_KEY` | ● | ● | | | | |
+| 7 | Spider | `scrape-sdk/spider` | `SPIDER_API_KEY` | ● | | | ● | | ● |
+| 8 | Browserbase | `scrape-sdk/browserbase` | `BROWSERBASE_API_KEY` | ● | | | | ● | |
+| 9 | Jina | `scrape-sdk/jina` | `JINA_API_KEY` | ○ | ● | | | | ○ |
+| 10 | Local | `scrape-sdk/local` | none | ○ | | | | | |
 
-TinyFish Fetch/Search are free within the provider's account limits. TinyFish Agent is opt-in because it is a metered goal-based browser run; configure `tinyfish({ apiKey, enableAgent: true })` or `fromEnv({ tinyfishAgent: true })`. TinyFish does not provide native `map()` or `crawl()` in this adapter.
+● needs the key. ○ works without one.
 
-Firecrawl Keyless supports the no-key free surface; use `FIRECRAWL_KEYLESS=1` or `fromEnv({ firecrawlKeyless: true })`. Firecrawl crawl returns a job id; the adapter polls until it finishes. Browserbase is `POST /v1/fetch`, not a Playwright session, so it does not run page JavaScript.
+With no keys the chain is Jina, context.dev, Local. Jina and context.dev see the URLs you ask for. To keep everything on your machine, use `local()` alone. `CONTEXT_KEYLESS=0` turns off keyless context.dev, and `FIRECRAWL_KEYLESS=1` turns on Firecrawl's free path.
 
-## CLI
+## Choose the chain
+
+```ts
+import { createScrapeClient } from "scrape-sdk";
+import { context } from "scrape-sdk/context";
+import { firecrawl } from "scrape-sdk/firecrawl";
+import { local } from "scrape-sdk/local";
+
+const client = createScrapeClient({
+  providers: [firecrawl({ apiKey: process.env.FIRECRAWL_API_KEY }), context(), local()],
+  timeoutMs: 20_000,
+  onFailover: (error, from, to) => console.warn(`${from} → ${to}: ${error.message}`),
+});
+```
+
+Providers that cannot do an operation are skipped. If none can, you get a `CapabilityError`. If all of them fail, you get an `AllProvidersFailedError` with every reason. You never get an invented page.
+
+## Command line
 
 ```bash
-npx scrape-sdk https://stripe.com
-npx scrape-sdk search "vercel ai sdk tools"
+npx scrape-sdk https://example.com              # markdown to stdout, receipt to stderr
+npx scrape-sdk search "ribbon cable history"
 npx scrape-sdk map https://docs.firecrawl.dev
-npx scrape-sdk crawl https://docs.firecrawl.dev --limit 5 --json
-npx scrape-sdk scrape https://example.com --provider local
+npx scrape-sdk providers                        # what is configured, and what a key would add
+npx scrape-sdk instructions                     # how to use this, written for a coding agent
 ```
 
-## MCP
+## Agents
 
-```json
-{
-  "mcpServers": {
-    "scrape-sdk": {
-      "command": "npx",
-      "args": ["-y", "scrape-sdk-mcp"],
-      "env": {
-        "FIRECRAWL_API_KEY": "fc-...",
-        "FIRECRAWL_KEYLESS": "1",
-        "TINYFISH_API_KEY": "sk-tinyfish-...",
-        "TINYFISH_AGENT": "1",
-        "TAVILY_API_KEY": "tvly-..."
-      }
-    }
-  }
-}
+```bash
+claude mcp add scrape-sdk -- npx -y scrape-sdk-mcp
+npx skills add SoulSniper-V2/scrape-sdk --skill scrape-sdk
 ```
 
-`scrape_url` returns the full page as markdown — not a summary. Host WebFetch often summarizes; this does not. `map_site`, `crawl_site`, and `extract_json` register when the configured providers support them.
+Building your own agent? `createTools(client)` from `scrape-sdk/ai` returns tools for the AI SDK.
 
-## Documentation
+The docs have a markdown version for agents: add `.md` to any page, send `Accept: text/markdown`, or start at [llms.txt](https://www.scrape-sdk.com/llms.txt).
 
-Full docs live at **[scrape-sdk.com/docs](https://www.scrape-sdk.com/docs)**. Good places to start:
+## Changed in 0.4
 
-- [Quickstart](https://www.scrape-sdk.com/docs/quickstart)
-- [Providers](https://www.scrape-sdk.com/docs/providers)
-- [Failover](https://www.scrape-sdk.com/docs/concepts/failover-matrix)
-- [MCP](https://www.scrape-sdk.com/docs/guides/model-context-protocol)
-- [Vercel AI SDK tools](https://www.scrape-sdk.com/docs/guides/vercel-ai-sdk)
+- New providers: context.dev, Exa and Parallel.
+- Search works without a key.
+- context.dev joins the keyless chain between Jina and Local. Set `CONTEXT_KEYLESS=0` to keep the 0.3 behaviour.
+- The local reader returns absolute links and skips icon-only ones. Cheerio is gone from the dependencies.
+- Tavily search honours domain and date filters.
+- New commands: `scrape-sdk instructions` and `scrape-sdk providers`.
+- zod 4.
 
 ## License
 

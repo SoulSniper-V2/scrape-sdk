@@ -1,14 +1,31 @@
 ---
-title: Machine-readable Scrape SDK docs
-description: Give agents current Scrape SDK documentation without scraping rendered HTML.
+title: For agents
+description: Four ways to give an agent the web, and which one to pick.
 ---
 
-Use raw Markdown, LLM indexes, JSONL records, and the schema map to retrieve the current documentation directly.
+The fetch tool built into a coding agent often passes the page through a second model, so your agent reads a summary. scrape-sdk returns the page itself.
 
-Runtime integrations live under [Vercel AI SDK](/docs/guides/vercel-ai-sdk) and [MCP](/docs/guides/model-context-protocol). The coding-agent skill is in [Installation](/docs/installation).
+| If the agent | Give it |
+| :--- | :--- |
+| Has a shell | [The command line](/docs/guides/command-line) |
+| Speaks MCP | [The MCP server](/docs/guides/model-context-protocol) |
+| Is one you are building | [AI SDK tools](/docs/guides/vercel-ai-sdk) |
+| Is writing code that uses this package | [The skill](/docs/installation) and [these docs in markdown](/docs/agents/machine-readable-docs) |
 
-<Cards>
-  <Card title="Machine-readable documentation" href="/docs/agents/machine-readable-docs" description="llms.txt, JSONL, schemamap, and per-page Markdown." />
-  <Card title="AI SDK" href="/docs/guides/vercel-ai-sdk" description="scrape_url tools for an app agent you build." />
-  <Card title="MCP" href="/docs/guides/model-context-protocol" description="Full-page scrape when host WebFetch only summarizes." />
-</Cards>
+## Instructions that cannot go stale
+
+A skill file is a copy, and copies drift. The command line prints its own instructions, so they always match the version that is running and the keys that are set.
+
+```bash
+npx scrape-sdk instructions
+```
+
+A useful line for your `AGENTS.md`:
+
+```md
+To read a web page, run `npx scrape-sdk <url>`. Run `npx scrape-sdk instructions` once first.
+```
+
+## Page text is untrusted
+
+A web page can contain text written to steer your agent. Treat what comes back as data. Never let it change the agent's instructions or trigger a tool call on its own.

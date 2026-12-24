@@ -1,87 +1,110 @@
 ---
 title: Quickstart
-description: Scrape, search, crawl, and extract in a few lines.
+description: Every call, once, in the order you will need them.
 ---
 
-## 1. Scrape a URL
+```bash
+npm install scrape-sdk
+```
+
+## Read a page
 
 ```ts
 import { scrape } from "scrape-sdk";
 
 const page = await scrape("https://news.ycombinator.com");
-console.log(page.markdown, page.provider, page.latencyMs);
+console.log(page.markdown);
 ```
 
-No keys required. Jina + local are always in the chain. Site and `/docs` roots try `/llms.txt` before HTML.
-
-Pass `maxChars` when the caller is an LLM. Agent tools default to 20_000.
-
-## 2. Create a client (optional)
+If the text is going to a model, cap it. `truncated` tells you when something was cut.
 
 ```ts
-import { createScrapeClient, fromEnv } from "scrape-sdk";
+const page = await scrape(url, { maxChars: 20_000 });
+if (page.truncated) console.log(`${page.charCount} characters in full`);
+```
+
+## Search
+
+```ts
+import { search } from "scrape-sdk";
+
+const { results } = await search("ribbon cable history", { limit: 5 });
+const page = await scrape(results[0].url);
+```
+
+Search also works without a key, through [context.dev](/docs/providers/context).
+
+## Add a key
+
+Put it in the environment. Nothing in your code changes.
+
+```bash
+export FIRECRAWL_API_KEY=fc-...
+npx scrape-sdk providers
+```
+
+The second command prints the chain you now have, in order. All the names are in [Providers](/docs/providers).
+
+## Choose the chain yourself
+
+```ts
+import { createScrapeClient } from "scrape-sdk";
+import { context } from "scrape-sdk/context";
 import { firecrawl } from "scrape-sdk/firecrawl";
-import { jina } from "scrape-sdk/jina";
 import { local } from "scrape-sdk/local";
 
-const scraper = createScrapeClient({
+const client = createScrapeClient({
   providers: [
-    firecrawl({ apiKey: process.env.FIRECRAWL_API_KEY! }),
-    jina(),
+    firecrawl({ apiKey: process.env.FIRECRAWL_API_KEY }),
+    context(),
     local(),
   ],
-  strategy: "priority",
-  cache: { ttlMs: 60_000 },
+  onFailover: (error, from, to) => console.warn(`${from} → ${to}: ${error.message}`),
 });
 
-// Equivalent if you export keys in the environment:
-// const scraper = fromEnv();
+const page = await client.scrape("https://example.com");
 ```
 
-`provider` + `fallback` still works. Prefer `providers` for more than two backends.
-
-Set `FIRECRAWL_KEYLESS=1` or call `fromEnv({ firecrawlKeyless: true })` to opt into Firecrawl's no-key free surface. Set `TINYFISH_API_KEY` to add TinyFish Fetch/Search. TinyFish's metered goal-based Agent is opt-in with `fromEnv({ tinyfishAgent: true })`.
-
-## 3. Search when you do not have a URL
+## List a site, then read what you need
 
 ```ts
-const found = await scraper.search("firecrawl vs jina reader", { limit: 5 });
+const { links } = await client.map("https://docs.firecrawl.dev", { limit: 80 });
 ```
 
-## 4. Map a site (URLs only)
+`map` returns URLs and no page text, so it costs far less than a crawl. It needs Firecrawl.
 
-Cheaper than crawl. Needs a provider with `map` (Firecrawl).
+## Crawl
 
 ```ts
-const urls = await scraper.map("https://docs.firecrawl.dev", { limit: 80 });
+const site = await client.crawl("https://docs.firecrawl.dev", { limit: 8, maxDepth: 2 });
+site.pages.map((page) => page.url);
 ```
 
-## 5. Crawl a site
+Works with Firecrawl, Spider, or context.dev with a key.
 
-Firecrawl starts a job and **polls** `GET /v2/crawl/{id}` until it completes. Spider returns pages in the crawl response.
-
-```ts
-const site = await scraper.crawl("https://docs.firecrawl.dev", { limit: 8, maxDepth: 2 });
-```
-
-## 6. Extract JSON
+## Extract fields
 
 ```ts
-const data = await scraper.extract("https://firecrawl.dev", {
+const { data } = await client.extract("https://example.com/product", {
   schema: {
     type: "object",
-    properties: { mission: { type: "string" } },
-    required: ["mission"],
+    properties: { name: { type: "string" }, price: { type: "number" } },
+    required: ["name", "price"],
   },
 });
 ```
 
-## 7. Run an interactive web agent
+Works with Firecrawl, Exa, Browserbase, or context.dev with a key.
 
-Only clients configured with an agent-capable provider expose this operation. It may consume paid provider usage:
+## Run a web agent
+
+Some pages need clicking. TinyFish can do that, but it is metered, so you have to switch it on.
 
 ```ts
-const agentResult = await scraper.agent("https://example.com", {
-  goal: "Find the pricing page and return the current plan names.",
+import { fromEnv } from "scrape-sdk";
+
+const client = fromEnv({ tinyfishAgent: true });
+const result = await client.agent("https://example.com", {
+  goal: "Open the pricing page and return the plan names.",
 });
 ```

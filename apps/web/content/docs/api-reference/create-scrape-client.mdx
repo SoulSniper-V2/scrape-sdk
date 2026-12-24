@@ -1,42 +1,83 @@
 ---
-title: createScrapeClient
-description: Client factory, fromEnv, and methods.
+title: Client
+description: Configuration, methods and options.
 ---
 
-```ts
-createScrapeClient({
-  providers?: ScrapeProvider[];
-  provider?: ScrapeProvider;          // alias for a single primary
-  fallback?: ScrapeProvider | ScrapeProvider[];
-  timeoutMs?: number;                 // default 30000, abortable
-  retries?: number;                   // extra attempts per provider on retryable errors; default 1
-  strategy?: "priority" | "cost";
-  cache?: boolean | { ttlMs?: number; maxEntries?: number };
-  onFailover?: (error: Error, from: string, to: string) => void;
-})
-```
+There are three ways in. They share one set of methods.
 
 ```ts
-fromEnv({ firecrawlKeyless?, tinyfishAgent? }) // builds providers from process.env keys, always ends with jina + local
-scrape(url) // same chain, no client. Also search/map/crawl/extract/agent/scrapeMany
+import { createScrapeClient, fromEnv, scrape } from "scrape-sdk";
+
+await scrape(url);                 // the default chain
+fromEnv({ timeoutMs: 10_000 });    // the default chain, configured
+createScrapeClient({ providers }); // your own chain
 ```
 
-### Methods
+## createScrapeClient
 
-- `scrape(url, options?)` — `maxChars` truncates markdown and sets `truncated` / `charCount`. Site/docs roots try `/llms.txt` first (`preferLlmsTxt`, default true). `failedOverFrom` lists providers that died before the winner.
-- Scrape options include `format: "markdown" | "html" | "text" | "json"`, `signal`, `waitForMs`, link/image inclusion, and target-page `headers` when the selected adapter supports them. Requests with target-page headers bypass the in-memory cache; unsupported options fail over or raise `UnsupportedOptionError`.
-- `maxChars` is a hard maximum for returned markdown/text, including the `[truncated]` marker.
-- `scrapeMany(urls, { concurrency?, ...scrapeOptions })`
-- `search(query, { limit?, includeAnswer?, includeRawContent? })`
-- `map(url, { limit?, search? })` — URL list without page bodies (Firecrawl)
-- `crawl(url, { limit?, maxDepth?, pollIntervalMs?, maxChars?, ... })`
-- `extract(url, { schema, prompt? })`
-- `agent(url, { goal, schema?, maxSteps?, maxDurationSeconds?, browserProfile? })` — opt-in, potentially metered goal-based web automation.
-- `supports(capability)` — `"scrape" | "search" | "crawl" | "extract" | "js" | "map" | "agent"`
-- `listProviders()`
+| Option | Default | Does |
+| :--- | :--- | :--- |
+| `providers` | | The chain, in order |
+| `provider`, `fallback` | | The same thing, for one or two providers |
+| `timeoutMs` | `30000` | The limit for the whole call |
+| `retries` | `1` | Extra attempts per provider |
+| `strategy` | `"priority"` | `"cost"` tries the cheapest first |
+| `cache` | off | `true`, or `{ ttlMs, maxEntries }`. Kept in memory |
+| `fetch` | global | Used for the `/llms.txt` check |
+| `onFailover` | | `(error, from, to) => void` |
 
-### 0.3.0 behavior notes
+## fromEnv
 
-- The client timeout is cumulative across the `/llms.txt` probe, retries, and fallback providers.
-- `maxChars: 0` is a hard zero-character limit; non-empty output is marked `truncated`.
-- Unsupported adapter options now fail explicitly instead of silently degrading. In particular, target-page `headers` and `format: "html"` can raise `UnsupportedOptionError` on adapters that cannot honor them.
+Takes `fetch`, `timeoutMs`, `retries`, `strategy`, `cache` and `onFailover`. The cache is on, for 60 seconds. It also takes:
+
+| Option | Default | Same as |
+| :--- | :--- | :--- |
+| `contextKeyless` | `true` | `CONTEXT_KEYLESS=0` turns it off |
+| `firecrawlKeyless` | `false` | `FIRECRAWL_KEYLESS=1` turns it on |
+| `tinyfishAgent` | `false` | `TINYFISH_AGENT=1` turns it on |
+
+## scrape(url, options)
+
+| Option | Does |
+| :--- | :--- |
+| `format` | `"markdown"`, `"html"`, `"text"` or `"json"` |
+| `maxChars` | A hard limit on the text returned, marker included |
+| `onlyMainContent` | `false` keeps menus and footers |
+| `waitForMs` | Waits for JavaScript. Skips providers that do not run it |
+| `includeLinks`, `includeImages` | Adds `links` and `images` to the result |
+| `includeSelectors`, `excludeSelectors` | CSS selectors, where the provider supports them |
+| `headers` | Sent to the page. Turns the cache off for this call |
+| `schema`, `prompt` | Returns `json` that matches a JSON Schema |
+| `purpose` | Tells the provider why you want the page |
+| `preferLlmsTxt` | `false` skips the `/llms.txt` check |
+| `signal` | An `AbortSignal` |
+
+Returns `url`, `title`, `markdown`, `metadata`, `provider` and `latencyMs`. When they apply, you also get `html`, `text`, `json`, `links`, `images`, `costCredits`, `cached`, `truncated`, `charCount` and `failedOverFrom`.
+
+`scrapeMany(urls, { concurrency: 4 })` does the same for a list.
+
+## search(query, options)
+
+`limit`, `includeAnswer`, `includeRawContent`, `purpose`, `location`, `language`, `includeDomains`, `excludeDomains`, `recencyMinutes`, `afterDate`, `beforeDate` and `domainType`. Not every provider supports every filter. Its page says which.
+
+Returns `results`, each with `url`, `title` and `snippet`, and `content` or `score` when the provider sends them.
+
+## map(url, options)
+
+`limit` and `search`. Returns `links`.
+
+## crawl(url, options)
+
+`limit`, `maxDepth`, `allowSubdomains`, `matchPatterns`, `excludePatterns` and `pollIntervalMs`, plus the scrape options. Returns `pages`.
+
+## extract(url, options)
+
+`schema` and `prompt`. Returns `data`.
+
+## agent(url, options)
+
+`goal`, `schema`, `maxSteps`, `maxDurationSeconds` and `browserProfile`. Returns `status`, `data`, `steps` and `error`. Metered.
+
+## Asking the client
+
+`client.supports("crawl")` and `client.listProviders()`.

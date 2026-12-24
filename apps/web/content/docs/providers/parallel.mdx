@@ -1,0 +1,24 @@
+---
+title: Parallel
+description: Search by objective, and full page text.
+---
+
+```ts
+import { parallel } from "scrape-sdk/parallel";
+
+parallel({ apiKey: process.env.PARALLEL_API_KEY! });
+```
+
+Parallel searches better when it knows why you are asking. Pass the reason as `purpose` and keep the query short.
+
+```ts
+await client.search("ribbon cable airflow", {
+  purpose: "Find measurements of how ribbon cables affected cooling inside PC cases",
+});
+```
+
+Snippets are long excerpts, often enough to answer without another call.
+
+## Endpoints
+
+`POST https://api.parallel.ai/v1/extract` with `full_content` for `scrape()`, and `POST https://api.parallel.ai/v1/search` for `search()`. Pages may come from Parallel's index and not from a live fetch. `beforeDate`, HTML output, selectors, schemas and custom headers are not supported.

@@ -1,12 +1,14 @@
 ---
-title: Local Cheerio
-description: Static HTML to markdown with no API key.
+title: Local
+description: Plain HTML to markdown, in your own process.
 ---
 
 ```ts
 import { local } from "scrape-sdk/local";
 
-local()
+local();
 ```
 
-`fetch` + cheerio main-content selection (`article` / `main` / densest block) + turndown ATX markdown. No JavaScript rendering. Good as last fallback and for tests.
+Always last in the chain, and the only provider that sends nothing to a third party. It fetches the page, finds the main content and converts it. It does not run JavaScript, so a page built in the browser comes back nearly empty.
+
+[How the conversion works](/docs/concepts/markdown-pipeline).
