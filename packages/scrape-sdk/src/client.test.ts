@@ -515,6 +515,58 @@ describe("ScrapeClient", () => {
     assert.equal(calls, 2);
   });
 
+  it("stops a failed batch without starting queued URLs or aborting the caller", async () => {
+    const caller = new AbortController();
+    const started: string[] = [];
+    let sibling: AbortSignal | undefined;
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const client = createScrapeClient({
+      retries: 0,
+      provider: {
+        name: "batch",
+        capabilities: ["scrape"],
+        cost: 1,
+        scrape: async (url, options) => {
+          started.push(url);
+          if (url.endsWith("/0")) throw new Error("failed request");
+          sibling = options?.signal;
+          await gate;
+          return ok({ provider: "batch", url });
+        },
+      },
+    });
+    const urls = Array.from({ length: 20 }, (_, i) => `https://example.com/${i}`);
+    await assert.rejects(
+      client.scrapeMany(urls, { concurrency: 2, preferLlmsTxt: false, signal: caller.signal }),
+      AllProvidersFailedError
+    );
+    release();
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    assert.deepEqual(started, urls.slice(0, 2));
+    assert.equal(sibling?.aborted, true);
+    assert.equal(caller.signal.aborted, false);
+  });
+
+  it("preserves caller cancellation before any batch probes run", async () => {
+    const reason = new Error("cancelled");
+    let probes = 0;
+    const client = createScrapeClient({
+      fetch: async () => { probes++; return new Response(""); },
+      provider: {
+        name: "batch",
+        capabilities: ["scrape"],
+        cost: 1,
+        scrape: async () => ok({ provider: "batch" }),
+      },
+    });
+    await assert.rejects(
+      client.scrapeMany(["https://example.com/"], { signal: AbortSignal.abort(reason) }),
+      (err) => err === reason
+    );
+    assert.equal(probes, 0);
+  });
+
   it("scrapes a batch with bounded concurrency", async () => {
     let inflight = 0;
     let max = 0;
