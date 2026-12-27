@@ -22,6 +22,8 @@ export function tavily(config: TavilyConfig): ScrapeProvider {
     capabilities: ["scrape", "search"],
     cost: 20,
     async scrape(url: string, options?: ScrapeOptions): Promise<ScrapeResult> {
+      if (options?.includeSelectors?.length) throw new UnsupportedOptionError("includeSelectors", "tavily");
+      if (options?.excludeSelectors?.length) throw new UnsupportedOptionError("excludeSelectors", "tavily");
       if (options?.headers) throw new UnsupportedOptionError("headers", "tavily");
       if (options?.format === "html") throw new UnsupportedOptionError("format:html", "tavily");
       if (options?.format === "json" && !options.schema) {

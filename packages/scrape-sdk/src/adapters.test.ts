@@ -285,3 +285,24 @@ describe("Local adapter", () => {
     assert.equal(result.provider, "local");
   });
 });
+
+describe("selector scope", () => {
+  it("refuses selectors before contacting adapters that cannot apply them", async () => {
+    let requests = 0;
+    const fetch = mockFetch(() => {
+      requests++;
+      return text("<html><body>Unscoped content</body></html>");
+    });
+    const config = { apiKey: "test", fetch };
+    const providers = [local(config), jina(config), tavily(config), browserbase(config), spider(config)];
+    for (const options of [{ includeSelectors: ["article"] }, { excludeSelectors: ["aside"] }]) {
+      for (const provider of providers) {
+        await assert.rejects(provider.scrape("https://example.com", options), UnsupportedOptionError);
+        if (provider.crawl) {
+          await assert.rejects(provider.crawl("https://example.com", options), UnsupportedOptionError);
+        }
+      }
+    }
+    assert.equal(requests, 0);
+  });
+});

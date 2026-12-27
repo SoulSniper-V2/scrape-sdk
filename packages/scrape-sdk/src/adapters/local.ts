@@ -1,3 +1,4 @@
+import { UnsupportedOptionError } from "../errors.js";
 import { AdapterHttp, ScrapeOptions, ScrapeProvider, ScrapeResult } from "../types.js";
 import { requestText } from "../http.js";
 import { htmlToMarkdown, parseHtml } from "../markdown.js";
@@ -14,6 +15,8 @@ export function local(config: LocalConfig = {}): ScrapeProvider {
     capabilities: ["scrape"],
     cost: 0,
     async scrape(url: string, options?: ScrapeOptions): Promise<ScrapeResult> {
+      if (options?.includeSelectors?.length) throw new UnsupportedOptionError("includeSelectors", "local");
+      if (options?.excludeSelectors?.length) throw new UnsupportedOptionError("excludeSelectors", "local");
       const startTime = Date.now();
       const html = await requestText(
         fetchFn,

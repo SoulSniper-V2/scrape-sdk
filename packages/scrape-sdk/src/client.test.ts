@@ -1,5 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { local } from "./adapters/local.js";
 import { createScrapeClient } from "./index.js";
 import {
   RateLimitError,
@@ -849,3 +850,28 @@ describe("convenience scrape()", () => {
 
 const _providerType: ScrapeProvider | undefined = undefined;
 void _providerType;
+
+it("routes scoped roots past llms.txt and unscoped adapters", async () => {
+  let requests = 0;
+  const fetch = async () => {
+    requests++;
+    return new Response("# This is a site index and cannot honor CSS selectors");
+  };
+  const client = createScrapeClient({
+    fetch,
+    provider: local({ fetch }),
+    fallback: {
+      name: "scoped",
+      capabilities: ["scrape"],
+      cost: 1,
+      scrape: async (_, options) => ok({
+        provider: "scoped",
+        markdown: options?.includeSelectors?.[0] ?? options?.excludeSelectors?.[0] ?? "",
+      }),
+    },
+  });
+  const url = "https://example.com/docs";
+  assert.equal((await client.scrape(url, { includeSelectors: ["article"] })).markdown, "article");
+  assert.equal((await client.scrape(url, { excludeSelectors: ["aside"] })).markdown, "aside");
+  assert.equal(requests, 0);
+});
