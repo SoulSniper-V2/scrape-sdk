@@ -32,6 +32,8 @@ export function spider(config: SpiderConfig): ScrapeProvider {
     capabilities: ["scrape", "crawl", "js"],
     cost: 30,
     async scrape(url: string, options?: ScrapeOptions): Promise<ScrapeResult> {
+      if (options?.includeSelectors?.length) throw new UnsupportedOptionError("includeSelectors", "spider");
+      if (options?.excludeSelectors?.length) throw new UnsupportedOptionError("excludeSelectors", "spider");
       if (options?.headers) throw new UnsupportedOptionError("headers", "spider");
       if (options?.format === "json" && !options.schema) {
         throw new UnsupportedOptionError("format:json", "spider");
@@ -60,6 +62,8 @@ export function spider(config: SpiderConfig): ScrapeProvider {
     },
 
     async crawl(url: string, options?: CrawlOptions): Promise<CrawlResult> {
+      if (options?.includeSelectors?.length) throw new UnsupportedOptionError("includeSelectors", "spider");
+      if (options?.excludeSelectors?.length) throw new UnsupportedOptionError("excludeSelectors", "spider");
       const startTime = Date.now();
       const json = await requestJson<SpiderPage[]>(
         fetchFn,

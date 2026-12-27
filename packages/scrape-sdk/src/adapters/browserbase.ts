@@ -34,6 +34,8 @@ export function browserbase(config: BrowserbaseConfig): ScrapeProvider {
     capabilities: ["scrape", "extract"],
     cost: 40,
     async scrape(url: string, options?: ScrapeOptions): Promise<ScrapeResult> {
+      if (options?.includeSelectors?.length) throw new UnsupportedOptionError("includeSelectors", "browserbase");
+      if (options?.excludeSelectors?.length) throw new UnsupportedOptionError("excludeSelectors", "browserbase");
       if (options?.headers) throw new UnsupportedOptionError("headers", "browserbase");
       if (options?.format === "json" && !options.schema) {
         throw new UnsupportedOptionError("format:json", "browserbase");

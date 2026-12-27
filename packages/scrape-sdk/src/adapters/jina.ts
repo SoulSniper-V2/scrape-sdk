@@ -40,6 +40,8 @@ export function jina(config: JinaConfig = {}): ScrapeProvider {
     capabilities: ["scrape", "search", "js"],
     cost: 10,
     async scrape(url: string, options?: ScrapeOptions): Promise<ScrapeResult> {
+      if (options?.includeSelectors?.length) throw new UnsupportedOptionError("includeSelectors", "jina");
+      if (options?.excludeSelectors?.length) throw new UnsupportedOptionError("excludeSelectors", "jina");
       if (options?.headers) throw new UnsupportedOptionError("headers", "jina");
       if (options?.format === "html") throw new UnsupportedOptionError("format:html", "jina");
       if (options?.format === "json" && !options.schema) {

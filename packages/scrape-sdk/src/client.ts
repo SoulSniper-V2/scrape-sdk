@@ -385,6 +385,8 @@ function canUseLlmsTxt(options?: ScrapeOptions): boolean {
       !options?.schema &&
       !options?.includeLinks &&
       !options?.includeImages &&
+      !options?.includeSelectors?.length &&
+      !options?.excludeSelectors?.length &&
       !options?.waitForMs &&
       options?.onlyMainContent !== false
   );
