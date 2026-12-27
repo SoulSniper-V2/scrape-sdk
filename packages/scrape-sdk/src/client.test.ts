@@ -540,6 +540,30 @@ describe("ScrapeClient", () => {
     assert.ok(max <= 2);
   });
 
+  it("rejects invalid output limits before probes or provider work", async () => {
+    let calls = 0;
+    const client = createScrapeClient({
+      fetch: async () => { calls++; return new Response(""); },
+      provider: {
+        name: "metered",
+        capabilities: ["scrape", "crawl"],
+        cost: 1,
+        scrape: async () => { calls++; return ok({ provider: "metered" }); },
+        crawl: async (baseUrl) => {
+          calls++;
+          return { baseUrl, provider: "metered", pages: [], totalPages: 0, latencyMs: 1 };
+        },
+      },
+    });
+    await assert.rejects(client.scrape("https://example.com", { maxChars: -1 }), RangeError);
+    assert.equal(calls, 0);
+    await assert.rejects(client.crawl("https://example.com", { maxChars: 1.5 }), RangeError);
+    assert.equal(calls, 0);
+    const result = await client.scrape("https://example.com/article", { maxChars: 0 });
+    assert.equal(result.markdown, "");
+    assert.equal(calls, 1);
+  });
+
   it("truncates scrape output and reports charCount", async () => {
     const client = createScrapeClient({
       provider: {

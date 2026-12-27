@@ -73,6 +73,7 @@ export class ScrapeClient {
 
   async scrape(url: string, options?: ScrapeOptions): Promise<ScrapeResult> {
     assertHttpUrl(url);
+    if (options?.maxChars !== undefined) nonNegativeInteger(options.maxChars, "maxChars");
     if (options?.format === "json" && !options.schema) {
       throw new Error("format:json requires a schema");
     }
@@ -166,6 +167,7 @@ export class ScrapeClient {
 
   async crawl(url: string, options?: CrawlOptions): Promise<CrawlResult> {
     assertHttpUrl(url);
+    if (options?.maxChars !== undefined) nonNegativeInteger(options.maxChars, "maxChars");
     const result = await this.run(
       ["crawl"],
       (provider, signal) => {
