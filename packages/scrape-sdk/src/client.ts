@@ -137,18 +137,28 @@ export class ScrapeClient {
     if (!Number.isInteger(concurrency) || concurrency < 1) {
       throw new RangeError("concurrency must be an integer >= 1");
     }
+    const batch = new AbortController();
+    const signal = mergeSignals(options?.signal, batch.signal)!;
     const results: ScrapeResult[] = new Array(urls.length);
     let index = 0;
 
     const worker = async () => {
       while (index < urls.length) {
+        if (signal.aborted) throw abortReason(signal);
         const current = index++;
-        results[current] = await this.scrape(urls[current], options);
+        results[current] = await this.scrape(urls[current], { ...options, signal });
       }
     };
 
-    await Promise.all(Array.from({ length: Math.min(concurrency, urls.length) }, () => worker()));
-    return results;
+    try {
+      await Promise.all(Array.from({ length: Math.min(concurrency, urls.length) }, () => worker()));
+      return results;
+    } catch (err) {
+      batch.abort(err);
+      throw err;
+    } finally {
+      cleanupMergedSignal(signal);
+    }
   }
 
   async search(query: string, options?: SearchOptions): Promise<SearchResult> {
