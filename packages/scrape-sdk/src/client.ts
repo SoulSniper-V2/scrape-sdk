@@ -77,6 +77,7 @@ export class ScrapeClient {
     if (options?.format === "json" && !options.schema) {
       throw new Error("format:json requires a schema");
     }
+    if (options?.signal?.aborted) throw abortReason(options.signal);
     const startedAt = Date.now();
     const deadlineAt = startedAt + this.timeoutMs;
     const cacheEnabled = Boolean(this.cache && !options?.headers);
@@ -293,7 +294,10 @@ export class ScrapeClient {
         let timeoutError: TimeoutError | undefined;
         let callerAbortHandler: (() => void) | undefined;
         let timer: ReturnType<typeof setTimeout> | undefined;
-        const operation = Promise.resolve().then(() => fn(provider, signal));
+        const operation = Promise.resolve().then(() => {
+          if (signal.aborted) throw abortReason(signal);
+          return fn(provider, signal);
+        });
         const attemptTimeoutMs = Math.max(1, deadlineAt - Date.now());
         const timeout = new Promise<T>((_, reject) => {
           timer = setTimeout(() => {

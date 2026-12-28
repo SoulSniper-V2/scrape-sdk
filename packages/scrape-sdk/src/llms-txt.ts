@@ -23,16 +23,17 @@ export async function tryLlmsTxt(
     let timer: ReturnType<typeof setTimeout> | undefined;
     let callerAbortHandler: (() => void) | undefined;
     const merged = mergeSignals(options.signal, controller.signal);
-    const operation = Promise.resolve().then(() =>
-      fetchFn(candidate, {
+    const operation = Promise.resolve().then(() => {
+      if (merged?.aborted) throw abortReason(merged);
+      return fetchFn(candidate, {
         headers: {
           Accept: "text/plain, text/markdown;q=0.9, */*;q=0.1",
           "User-Agent": "Mozilla/5.0 (compatible; ScrapeSDK/0.4; +https://github.com/SoulSniper-V2/scrape-sdk)",
           ...options.headers,
         },
         signal: merged,
-      })
-    );
+      });
+    });
     const timeout = new Promise<never>((_, reject) => {
       timer = setTimeout(() => {
         controller.abort();
