@@ -24,6 +24,27 @@ function ok(result: Partial<ScrapeResult> & Pick<ScrapeResult, "provider">): Scr
   };
 }
 
+it("releases skipped llms.txt bodies before falling back", async () => {
+  let probes = 0;
+  let released = 0;
+  const client = createScrapeClient({
+    fetch: async () => {
+      const body = new ReadableStream({ cancel() { released++; } });
+      return new Response(body, ++probes === 1
+        ? { status: 404 }
+        : { headers: { "Content-Type": "text/html" } });
+    },
+    provider: {
+      name: "fallback", capabilities: ["scrape"], cost: 1,
+      scrape: async () => ok({ provider: "fallback" }),
+    },
+  });
+  const result = await client.scrape("https://example.com/docs");
+  assert.equal(result.provider, "fallback");
+  assert.equal(probes, 2);
+  assert.equal(released, 2);
+});
+
 describe("ScrapeClient", () => {
   it("scrapes with the primary provider", async () => {
     const client = createScrapeClient({
