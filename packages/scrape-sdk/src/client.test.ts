@@ -456,6 +456,11 @@ describe("ScrapeClient", () => {
     assert.equal(calls, 1);
     assert.equal(first.cached, undefined);
     assert.equal(second.cached, true);
+    const reason = new Error("canceled before cache lookup");
+    await assert.rejects(
+      client.scrape("https://example.com", { preferLlmsTxt: false, signal: AbortSignal.abort(reason) }),
+      (error) => error === reason
+    );
   });
 
   it("isolates cached structured and plain responses", async () => {
@@ -874,4 +879,29 @@ it("routes scoped roots past llms.txt and unscoped adapters", async () => {
   assert.equal((await client.scrape(url, { includeSelectors: ["article"] })).markdown, "article");
   assert.equal((await client.scrape(url, { excludeSelectors: ["aside"] })).markdown, "aside");
   assert.equal(requests, 0);
+});
+
+it("skips queued probes and provider calls when canceled before dispatch", async () => {
+  let starts = 0;
+  const client = createScrapeClient({
+    fetch: async () => {
+      starts++;
+      return new Response("", { status: 404 });
+    },
+    provider: {
+      name: "counted", capabilities: ["scrape"], cost: 1,
+      scrape: async () => {
+        starts++;
+        return ok({ provider: "counted" });
+      },
+    },
+  });
+  for (const preferLlmsTxt of [true, false]) {
+    const controller = new AbortController();
+    const result = client.scrape("https://example.com/", { preferLlmsTxt, signal: controller.signal });
+    const reason = new Error("no longer needed");
+    controller.abort(reason);
+    await assert.rejects(result, (error) => error === reason);
+  }
+  assert.equal(starts, 0);
 });
