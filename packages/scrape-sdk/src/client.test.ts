@@ -458,6 +458,28 @@ describe("ScrapeClient", () => {
     assert.deepEqual(result.data, { source: "free-agent" });
   });
 
+  it("keeps unrelated cache entries when concurrent misses fill the same key", async () => {
+    let calls = 0;
+    const client = createScrapeClient({
+      cache: { maxEntries: 2 },
+      provider: {
+        name: "counted", capabilities: ["scrape"], cost: 1,
+        scrape: async (url) => {
+          calls++;
+          return ok({ provider: "counted", url });
+        },
+      },
+    });
+    const a = "https://example.com/a";
+    const b = "https://example.com/b";
+    await client.scrape(a);
+    await Promise.all([client.scrape(b), client.scrape(b)]);
+    const before = calls;
+    assert.equal((await client.scrape(a)).cached, true);
+    assert.equal((await client.scrape(b)).cached, true);
+    assert.equal(calls, before);
+  });
+
   it("caches scrape results", async () => {
     let calls = 0;
     const client = createScrapeClient({

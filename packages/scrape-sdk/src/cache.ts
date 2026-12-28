@@ -26,7 +26,7 @@ export class MemoryCache {
   }
 
   set(key: string, value: ScrapeResult): void {
-    if (this.store.size >= this.maxEntries) {
+    if (this.store.size >= this.maxEntries && !this.store.has(key)) {
       const first = this.store.keys().next().value;
       if (first) this.store.delete(first);
     }
