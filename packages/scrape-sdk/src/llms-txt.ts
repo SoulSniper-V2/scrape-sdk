@@ -52,9 +52,12 @@ export async function tryLlmsTxt(
       const response = await Promise.race(
         callerAbort ? [operation, timeout, callerAbort] : [operation, timeout]
       );
-      if (!response.ok) continue;
       const contentType = response.headers.get("content-type") || "";
-      if (contentType.includes("html")) continue;
+      if (!response.ok || contentType.toLowerCase().includes("html")) {
+        // A slow or failed cancellation must not hold up the next candidate.
+        void response.body?.cancel().catch(() => undefined);
+        continue;
+      }
       bodyOperation = Promise.resolve().then(() => response.text());
       const body = await Promise.race(
         callerAbort ? [bodyOperation, timeout, callerAbort] : [bodyOperation, timeout]
