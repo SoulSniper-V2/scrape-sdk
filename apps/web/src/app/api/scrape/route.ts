@@ -91,9 +91,12 @@ function requestAddress(req: Request): string {
 }
 
 function consumeRateLimit(address: string): boolean {
-  const now = Date.now();
+  // Fixed windows start in insertion order. A monotonic clock keeps that
+  // order intact, so every entry after the first live one is also live.
+  const now = performance.now();
   for (const [key, entry] of requests) {
-    if (now - entry.startedAt >= WINDOW_MS) requests.delete(key);
+    if (now - entry.startedAt < WINDOW_MS) break;
+    requests.delete(key);
   }
   const current = requests.get(address);
   if (!current || now - current.startedAt >= WINDOW_MS) {
