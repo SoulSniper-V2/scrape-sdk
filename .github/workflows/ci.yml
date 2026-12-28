@@ -29,7 +29,7 @@ jobs:
 
       - name: Check and test SDK
         run: |
-          npm run typecheck --workspace=scrape-sdk
+          # npm test compiles the full tsconfig.test.json before running tests.
           npm test --workspace=scrape-sdk
           npm run build --workspace=scrape-sdk
 
@@ -42,4 +42,5 @@ jobs:
         run: npm run test:security --workspace=scrape-sdk-web
 
       - name: Build web app
-        run: npm run build --workspace=scrape-sdk-web
+        # The SDK was built above. The standalone web build rebuilds it.
+        run: npm exec --workspace=scrape-sdk-web --offline -- next build
